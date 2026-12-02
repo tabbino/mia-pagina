@@ -1,1 +1,2033 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Straordinari & Reperibilità - Serg. Magg. A.</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --primary: #1e3a8a;
+    --primary-light: #eff6ff;
+    --accent: #ea580c;
+    --accent-light: #fff7ed;
+    --success: #15803d;
+    --success-light: #f0fdf4;
+    --purple: #6d28d9;
+    --purple-light: #f5f3ff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    padding-bottom: 80px;
+  }
+  .topbar { position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  header {
+    background: var(--primary); color: #fff;
+    padding: 8px 14px 8px;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .header-title h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  .header-title p { margin: 2px 0 0; font-size: 11px; opacity: 0.85; }
+  select.year-select {
+    background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 8px; padding: 6px 10px; font-size: 14px; font-weight: 700;
+  }
+  select.year-select option { color: #000; }
 
+  .month-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 6px; background: rgba(255,255,255,0.12); border-radius: 10px; padding: 2px;
+  }
+  .month-nav button {
+    background: transparent; border: none; color: #fff; font-size: 18px;
+    padding: 6px 14px; cursor: pointer; font-weight: bold;
+  }
+  .month-nav select {
+    background: transparent; border: none; color: #fff; font-size: 15px;
+    font-weight: 700; text-align: center; appearance: none; padding: 4px 12px;
+  }
+  .month-nav select option { color: #000; }
+
+  .tabs {
+    display: flex; background: #fff; border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1; text-align: center; padding: 12px 6px; font-size: 13px; font-weight: 600;
+    color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer;
+  }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--primary-light); }
+
+  .container { padding: 12px; max-width: 600px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Summary Cards */
+  .summary-box {
+    background: var(--card); border-radius: 12px; padding: 14px;
+    margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+  .summary-box h2 {
+    margin: 0 0 10px; font-size: 13px; text-transform: uppercase;
+    letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .badge-auto {
+    background: var(--success-light); color: var(--success); border: 1px solid #bbf7d0;
+    font-size: 10px; padding: 2px 6px; border-radius: 99px; font-weight: 700;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat {
+    background: #f8fafc; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  }
+  .stat-label { font-size: 11px; color: var(--muted); }
+  .stat-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .stat-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .stat.money-str { background: var(--primary-light); border-color: #bfdbfe; }
+  .stat.money-str .stat-val { color: var(--primary); }
+  .stat.money-rep { background: var(--purple-light); border-color: #ddd6fe; }
+  .stat.money-rep .stat-val { color: var(--purple); }
+  .stat.money-tot { background: var(--success-light); border-color: #bbf7d0; }
+  .stat.money-tot .stat-val { color: var(--success); }
+
+  .paid-input-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+    font-size: 12px; gap: 8px;
+  }
+  .paid-input-row input {
+    width: 90px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px;
+    font-size: 14px; font-weight: 600; text-align: center;
+  }
+
+  /* Day Cards */
+  .day-card {
+    background: var(--card); border-radius: 10px; padding: 12px;
+    margin-bottom: 8px; border: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; transition: transform 0.08s;
+  }
+  .day-card:active { transform: scale(0.99); }
+  .day-card.weekend { background: #f8fafc; }
+  .day-card.holiday { background: #fef2f2; border-color: #fecaca; }
+  .day-card.modified { border-left: 4px solid var(--accent); }
+  .day-left { display: flex; flex-direction: column; gap: 4px; }
+  .day-date { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .tag {
+    font-size: 10px; padding: 2px 6px; border-radius: 5px; font-weight: 700;
+  }
+  .tag-flex { background: #dbeafe; color: #1e40af; }
+  .tag-rep { background: #ede9fe; color: #5b21b6; }
+  .tag-hol { background: #fee2e2; color: #b91c1c; }
+  .tag-mod { background: #ffedd5; color: #c2410c; }
+  .day-hours { font-size: 12px; color: var(--muted); }
+  .day-right { text-align: right; display: flex; flex-direction: column; gap: 3px; }
+  .pill-str { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 6px; }
+  .pill-rep { font-size: 12px; font-weight: 700; color: var(--purple); background: var(--purple-light); padding: 2px 7px; border-radius: 6px; }
+  .pill-zero { font-size: 11px; color: #94a3b8; }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+    z-index: 50; align-items: flex-end; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; width: 100%; max-width: 600px; border-radius: 18px 18px 0 0;
+    padding: 18px 16px 24px; max-height: 92vh; overflow-y: auto;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.2);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-header h3 { margin: 0; font-size: 17px; }
+  .close-btn { background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 18px; cursor: pointer; }
+
+  .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+  .preset-btn {
+    background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px;
+    padding: 8px 4px; font-size: 11px; font-weight: 700; cursor: pointer; color: var(--text);
+  }
+  .preset-btn:active { background: #e2e8f0; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .form-group input {
+    padding: 9px 8px; border: 1px solid #cbd5e1; border-radius: 8px;
+    font-size: 15px; font-weight: 600; width: 100%;
+  }
+
+  .toggles { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .toggle-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 12px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+  }
+  .toggle-item span { font-size: 13px; font-weight: 600; }
+  .toggle-item small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+  .toggle-item input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary); }
+
+  .live-preview {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; margin-bottom: 14px; font-size: 12px;
+  }
+  .live-preview div { display: flex; justify-content: space-between; margin-bottom: 4px; }
+
+  .btn-save {
+    width: 100%; background: var(--primary); color: #fff; border: none;
+    padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .btn-reset-day {
+    width: 100%; background: #fff; color: var(--accent); border: 1px solid var(--accent);
+    padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    margin-top: 8px;
+  }
+
+  /* Annual Table */
+  table { width: 100%; border-collapse: collapse; font-size: 11px; background: #fff; border-radius: 10px; overflow: hidden; }
+  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; font-weight: 700; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; }
+  tr.tot-row { background: #eff6ff; font-weight: 700; }
+
+  .btn-action {
+    width: 100%; padding: 12px; border-radius: 10px; border: none;
+    font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 8px;
+  }
+  .btn-export { background: var(--success); color: #fff; }
+  .btn-danger { background: #fee2e2; color: #b91c1c; }
+  .set-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .hint { font-size: 11px; color: var(--muted); margin: 8px 0 0; }
+  .tab { font-size: 12px; padding: 9px 2px; }
+  .rep-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--primary); margin: 10px 0 4px; }
+  .rep-line { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+  .rep-line span { color: var(--muted); }
+  .rep-line.hl { background: var(--accent-light); padding: 5px 6px; border-radius: 6px; }
+  .rep-line.hl b { color: var(--accent); }
+  .rep-line.tot { border: none; margin-top: 8px; padding: 8px; background: var(--success-light); border-radius: 8px; }
+  .rep-line.tot b, .rep-line.tot span { color: var(--success); font-weight: 700; }
+  .days-row { display: flex; gap: 14px; flex-wrap: wrap; padding: 6px 0; }
+  .days-row label { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .days-row input { width: 20px; height: 20px; accent-color: var(--primary); }
+  .plain-select { padding: 9px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; font-weight: 600; background: #fff; color: var(--text); width: 100%; }
+  .tag-leave { background: #dcfce7; color: #166534; }
+  .tag-recup { background: #fef3c7; color: #92400e; }
+  .pill-leave { font-size: 12px; font-weight: 700; color: #166534; background: #dcfce7; padding: 2px 7px; border-radius: 6px; }
+  .pill-def { font-size: 12px; font-weight: 700; color: #b45309; background: #fef3c7; padding: 2px 7px; border-radius: 6px; }
+  .view-toggle { display: flex; gap: 6px; margin-bottom: 8px; }
+  .vt { flex: 1; padding: 7px 4px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .vt.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .cal-dow { text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); padding: 2px 0; }
+  .cal-empty { min-height: 1px; }
+  .cal-cell { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 3px 3px 4px; min-height: 60px; cursor: pointer; overflow: hidden; display: flex; flex-direction: column; gap: 2px; }
+  .cal-cell:active { transform: scale(0.97); }
+  .cal-cell.wk { background: #f8fafc; }
+  .cal-cell.hol { background: #fef2f2; border-color: #fecaca; }
+  .cal-cell.leave { background: #f0fdf4; border-color: #bbf7d0; }
+  .cal-cell.recup { background: #fffbeb; border-color: #fde68a; }
+  .cal-cell.today { outline: 2px solid var(--primary); outline-offset: -1px; }
+  .cal-cell.mod::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+  .cal-num { font-size: 12px; font-weight: 700; line-height: 1; }
+  .cal-cell.hol .cal-num { color: #b91c1c; }
+  .cal-tags { display: flex; flex-wrap: wrap; gap: 2px; }
+  .cb { font-size: 9px; font-weight: 800; line-height: 1; padding: 2px 3px; border-radius: 4px; }
+  .cb-f { background: #dbeafe; color: #1e40af; }
+  .cb-r { background: #ede9fe; color: #5b21b6; }
+  .cb-l { background: #dcfce7; color: #166534; }
+  .cb-c { background: #fef3c7; color: #92400e; }
+  .cal-val { font-size: 10px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .cal-val.v-str { color: var(--primary); }
+  .cal-val.v-def { color: #b45309; }
+  .cal-legend { margin-top: 8px; font-size: 10px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .extra-box { margin: 0 0 12px; padding: 10px; border: 1px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; }
+  .extra-title { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+  .extra-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .extra-row input { padding: 9px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; font-weight: 600; width: 100%; background: #fff; }
+  .btn-del-extra { width: 36px; height: 40px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 8px; font-size: 18px; cursor: pointer; }
+  .btn-add-extra { width: 100%; padding: 8px; border: 1px dashed var(--primary); background: #fff; color: var(--primary); border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .cb-i { background: #ffe4e6; color: #9f1239; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+<header>
+  <div class="header-top">
+    <div class="header-title">
+      <h1>Straordinari & Reperibilità</h1>
+      <p id="headerSub">Calendario Perpetuo</p>
+    </div>
+    <select id="yearSelect" class="year-select"></select>
+  </div>
+  <div class="month-nav">
+    <button id="prevMonthBtn">&#9664;</button>
+    <select id="monthSelect">
+      <option value="0">Gennaio</option>
+      <option value="1">Febbraio</option>
+      <option value="2">Marzo</option>
+      <option value="3">Aprile</option>
+      <option value="4">Maggio</option>
+      <option value="5">Giugno</option>
+      <option value="6">Luglio</option>
+      <option value="7">Agosto</option>
+      <option value="8">Settembre</option>
+      <option value="9">Ottobre</option>
+      <option value="10">Novembre</option>
+      <option value="11">Dicembre</option>
+    </select>
+    <button id="nextMonthBtn">&#9654;</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-tab="daysView">Calendario Mese</div>
+  <div class="tab" data-tab="summaryView">Riepilogo & Compensi</div>
+  <div class="tab" data-tab="annualView">Annuale & Export</div>
+  <div class="tab" data-tab="settingsView">Impostazioni</div>
+</div>
+</div>
+
+<div class="container">
+  <!-- TAB 1: GIORNI -->
+  <div id="daysView" class="view active">
+    <div class="view-toggle">
+      <button type="button" class="vt active" id="viewGridBtn">Calendario</button>
+      <button type="button" class="vt" id="viewListBtn">Elenco</button>
+    </div>
+    <div id="daysList"></div>
+    <div id="monthReport"></div>
+  </div>
+
+  <!-- TAB 2: RIEPILOGO MENSILE SEPARATO -->
+  <div id="summaryView" class="view">
+    <!-- VOCE 1: STRAORDINARI -->
+    <div class="summary-box">
+      <h2 style="color: var(--primary);">1. Riepilogo Straordinari</h2>
+      <div class="grid-2">
+        <div class="stat">
+          <div class="stat-label">Feriale Diurno (06-22)</div>
+          <div class="stat-val" id="sumStrFerDiu">00:00</div>
+          <div class="stat-sub">Tariffa: <span class="r-ferDiu">14,97</span> €/h lordi</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Fer. Nott. / Fest. Diu.</div>
+          <div class="stat-val" id="sumStrFerNot">00:00</div>
+          <div class="stat-sub">Tariffa: <span class="r-ferNot">16,93</span> €/h lordi</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Festivo Notturno (22-06)</div>
+          <div class="stat-val" id="sumStrFesNot">00:00</div>
+          <div class="stat-sub">Tariffa: <span class="r-fesNot">19,53</span> €/h lordi</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Totale Straordinari Mese</div>
+          <div class="stat-val" id="sumStrTot">00:00</div>
+          <div class="stat-sub" id="sumStrDisp">Disponibili (con riporto): 00:00</div>
+        </div>
+        <div class="stat money-str">
+          <div class="stat-label">Lordo Straord. (ore pagate)</div>
+          <div class="stat-val" id="sumStrLordo">0,00 €</div>
+        </div>
+        <div class="stat money-str">
+          <div class="stat-label">Netto Straord. (ore pagate)</div>
+          <div class="stat-val" id="sumStrNetto">0,00 €</div>
+        </div>
+      </div>
+      <div class="paid-input-row">
+        <div>
+          <strong>Ore Straord. Pagate (HH:MM)</strong><br>
+          <span style="color:var(--muted); font-size:11px;">Residuo mese succ.: <b id="sumStrRes">00:00</b></span>
+        </div>
+        <input type="text" id="paidStrInput" placeholder="00:00" value="00:00">
+      </div>
+    </div>
+
+    <!-- VOCE 2: REPERIBILITÀ (TUTTA IN AUTOMATICO A PAGAMENTO) -->
+    <div class="summary-box">
+      <h2 style="color: var(--purple);">
+        <span>2. Riepilogo Reperibilità</span>
+        <span class="badge-auto">100% A PAGAMENTO</span>
+      </h2>
+      <div class="grid-2">
+        <div class="stat">
+          <div class="stat-label">Turni Svolti / Tot. Ore</div>
+          <div class="stat-val" id="sumRepTot">0 turni (00:00)</div>
+          <div class="stat-sub">Tutte liquidate nel mese</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Quota Fer. Diurno (06-22)</div>
+          <div class="stat-val" id="sumRepFerDiu">00:00</div>
+          <div class="stat-sub"><span class="r-ferDiu">14,97</span> €/h lordi</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Quota Fer. Nott / Fest. Diu</div>
+          <div class="stat-val" id="sumRepFerNot">00:00</div>
+          <div class="stat-sub"><span class="r-ferNot">16,93</span> €/h lordi</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Quota Fest. Notturno</div>
+          <div class="stat-val" id="sumRepFesNot">00:00</div>
+          <div class="stat-sub"><span class="r-fesNot">19,53</span> €/h lordi</div>
+        </div>
+        <div class="stat money-rep">
+          <div class="stat-label">Compenso Lordo Reperib.</div>
+          <div class="stat-val" id="sumRepLordo">0,00 €</div>
+        </div>
+        <div class="stat money-rep">
+          <div class="stat-label">Compenso Netto Reperib.</div>
+          <div class="stat-val" id="sumRepNetto">0,00 €</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOTALE CUMULATIVO MESE -->
+    <div class="summary-box">
+      <h2 style="color: var(--success);">Totale Complessivo Mese (Straord. + Reperib.)</h2>
+      <div class="grid-2">
+        <div class="stat money-tot">
+          <div class="stat-label">Totale Lordo Mese</div>
+          <div class="stat-val" id="sumTotLordo">0,00 €</div>
+        </div>
+        <div class="stat money-tot">
+          <div class="stat-label">Totale Netto Stimato</div>
+          <div class="stat-val" id="sumTotNetto">0,00 €</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: ANNUALE & EXPORT -->
+  <div id="annualView" class="view">
+    <div class="summary-box" style="overflow-x:auto;">
+      <h2>Riepilogo Annuale <span id="annYearTitle">2027</span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Mese</th>
+            <th>Str. maturati</th>
+            <th>Lordo/Netto Str.</th>
+            <th>Reperib.</th>
+            <th>Lordo/Netto Rep.</th>
+            <th>Tot. Netto</th>
+          </tr>
+        </thead>
+        <tbody id="annualTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="summary-box">
+      <h2>Esportazione & Gestione Dati</h2>
+      <button class="btn-action btn-export" style="background:var(--primary)" id="sendReportBtn">Invia report del mese via email (destinatario precompilato)</button>
+      <button class="btn-action btn-export" style="background:#475569" id="shareReportBtn">Condividi report con CSV allegato</button>
+      <button class="btn-action" style="background:#0f766e;color:#fff" id="backupExportBtn">Esporta backup dati (da portare su un altro dispositivo)</button>
+      <button class="btn-action" style="background:#0f766e;color:#fff" id="backupImportBtn">Importa backup dati</button>
+      <input type="file" id="backupFile" accept=".json,application/json" hidden>
+      <div id="backupMsg" class="hint" style="margin:0 0 10px;"></div>
+      <button class="btn-action btn-export" id="exportCsvBtn">Esporta CSV Anno (Compatibile Excel)</button>
+      <button class="btn-action btn-danger" id="resetYearBtn">Azzera Modifiche dell'Anno Selezionato</button>
+    </div>
+  </div>
+
+  <!-- TAB 4: IMPOSTAZIONI -->
+  <div id="settingsView" class="view">
+    <div class="summary-box">
+      <h2>Tariffe orarie lorde (€/h)</h2>
+      <div class="set-grid">
+        <div class="form-group"><label>Feriale diurno (06-22)</label><input type="number" id="setFerDiu" step="0.01" min="0" inputmode="decimal"></div>
+        <div class="form-group"><label>Fer. notturno / Fest. diurno</label><input type="number" id="setFerNot" step="0.01" min="0" inputmode="decimal"></div>
+        <div class="form-group"><label>Festivo notturno (22-06)</label><input type="number" id="setFesNot" step="0.01" min="0" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="summary-box">
+      <h2>Aliquote fiscali (%)</h2>
+      <div class="set-grid">
+        <div class="form-group"><label>Previdenza</label><input type="number" id="setPrev" step="0.01" min="0" max="100" inputmode="decimal"></div>
+        <div class="form-group"><label>IRPEF</label><input type="number" id="setIrpef" step="0.01" min="0" max="100" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="summary-box">
+      <h2>Licenze anno <span id="leaveYearLbl"></span></h2>
+      <div class="set-grid">
+        <div class="form-group"><label>Licenza ordinaria (giorni a inizio anno)</label><input type="number" id="setLeaveOrd" min="0" step="0.5" inputmode="decimal"></div>
+        <div class="form-group"><label>Licenza 937 (giorni a inizio anno)</label><input type="number" id="setLeave937" min="0" step="0.5" inputmode="decimal"></div>
+        <div class="form-group"><label>Licenza parentale (giorni previsti, facoltativo)</label><input type="number" id="setLeavePar" min="0" step="0.5" inputmode="decimal"></div>
+      </div>
+      <p class="hint">Valgono per l'anno scelto in alto. In ogni giornata di licenza scegli da quale scalare; il residuo compare nel report di ogni mese.</p>
+    </div>
+    <div class="summary-box">
+      <h2>Straordinari già maturati</h2>
+      <div class="form-group"><label>Ore ancora da recuperare o far pagare (HH:MM)</label><input type="text" id="setOpenHours" placeholder="es. 12:30" inputmode="text" autocomplete="off"></div>
+      <div class="set-grid">
+        <div class="form-group"><label>Valide dall'inizio del mese</label><select id="setOpenMonth" class="plain-select"></select></div>
+        <div class="form-group"><label>Anno</label><select id="setOpenYear" class="plain-select"></select></div>
+      </div>
+      <p class="hint">Serve per partire adesso con le ore che hai già. Da quel mese l'app parte da queste ore (sostituisce il saldo calcolato dei mesi prima), poi aggiunge i nuovi straordinari e toglie recuperi e ore pagate. Le ore vanno nella fascia feriale diurna. Metti - davanti per un debito (es. -02:30). Lascia vuoto se non ne hai.</p>
+    </div>
+    <div class="summary-box">
+      <h2>Nome e grado</h2>
+      <div class="form-group"><label>Compare nell'intestazione dell'app</label><input type="text" id="setName" maxlength="40" placeholder="Es. Serg. Magg. Rossi" autocomplete="name"></div>
+    </div>
+    <div class="summary-box">
+      <h2>Santo Patrono</h2>
+      <div class="days-row"><label><input type="checkbox" id="setPatronOn"> Considera il Patrono come giorno festivo</label></div>
+      <div class="set-grid">
+        <div class="form-group"><label>Giorno</label><input type="number" id="setPatronDay" min="1" max="31" inputmode="numeric"></div>
+        <div class="form-group"><label>Mese</label><select id="setPatronMonth" class="plain-select"></select></div>
+      </div>
+      <p class="hint">Predefinito 29 giugno (SS. Pietro e Paolo). Cambialo con la festa del tuo Comune.</p>
+    </div>
+    <div class="summary-box">
+      <h2>Orario flessibile</h2>
+      <div class="set-grid">
+        <div class="form-group"><label>Ora inizio flex</label><input type="time" id="setFlexStart"></div>
+        <div class="form-group"><label>Ora fine flex</label><input type="time" id="setFlexEnd"></div>
+        <div class="form-group"><label>Giorni flessibili</label>
+          <div class="days-row">
+            <label><input type="checkbox" class="flexDay" value="1"> Lun</label>
+            <label><input type="checkbox" class="flexDay" value="2"> Mar</label>
+            <label><input type="checkbox" class="flexDay" value="3"> Mer</label>
+            <label><input type="checkbox" class="flexDay" value="4"> Gio</label>
+            <label><input type="checkbox" class="flexDay" value="5"> Ven</label>
+          </div>
+        </div>
+        <div class="form-group"><label>Venerdì: ora inizio flex</label><input type="time" id="setFriStart"></div>
+        <div class="form-group"><label>Venerdì: ora fine flex</label><input type="time" id="setFriEnd"></div>
+        <div class="form-group"><label>Dal mese</label><select id="setFlexFrom" class="plain-select"></select></div>
+        <div class="form-group"><label>Al mese</label><select id="setFlexTo" class="plain-select"></select></div>
+      </div>
+      <p class="hint">Vale per tutti i giorni non modificati a mano. Per un orario diverso solo in un giorno, aprilo dal calendario e cambia inizio e fine. I giorni già modificati a mano restano come sono.</p>
+    </div>
+    <div class="summary-box">
+      <h2>Report mensile via email</h2>
+      <div class="form-group"><label>Indirizzo email destinatario</label><input type="email" id="setEmail" placeholder="nome@esempio.it" inputmode="email" autocomplete="email"></div>
+      <p class="hint">Il report si genera dal pulsante nella scheda "Annuale & Export" (mese selezionato in alto).</p>
+    </div>
+    <button class="btn-action btn-export" id="saveSettingsBtn">Salva impostazioni</button>
+    <button class="btn-action btn-danger" id="defaultSettingsBtn">Ripristina valori predefiniti</button>
+    <div id="settingsMsg" class="hint" style="text-align:center;"></div>
+  </div>
+</div>
+
+<!-- MODAL MODIFICA GIORNO -->
+<div class="modal-backdrop" id="dayModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Modifica Giorno</h3>
+      <button class="close-btn" id="closeModalBtn">&times;</button>
+    </div>
+
+    <div class="presets">
+      <button type="button" class="preset-btn" data-preset="std">Standard<br>08-16:30</button>
+      <button type="button" class="preset-btn" data-preset="flex" id="presetFlexBtn">Flex<br>07-15:30</button>
+      <button type="button" class="preset-btn" data-preset="fri">Venerdì<br>08-12:00</button>
+      <button type="button" class="preset-btn" data-preset="off">Riposo<br>00:00</button>
+    </div>
+
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>Tipo di giornata</label>
+      <select id="inType" class="plain-select">
+        <option value="work">Lavoro</option>
+        <option value="leave">Licenza (assente)</option>
+        <option value="recup">Recupero (scala le ore dallo straordinario)</option>
+      </select>
+    </div>
+    <div class="form-group" id="leaveKindRow" style="margin-bottom:12px; display:none;">
+      <label>Scala da</label>
+      <select id="inLeaveKind" class="plain-select">
+        <option value="ord">Licenza ordinaria</option>
+        <option value="937">Licenza 937</option>
+        <option value="par">Licenza parentale</option>
+      </select>
+    </div>
+
+    <div class="form-row" id="timeRow">
+      <div class="form-group">
+        <label>Ora Inizio</label>
+        <input type="time" id="inStart">
+      </div>
+      <div class="form-group">
+        <label>Ora Fine</label>
+        <input type="time" id="inEnd">
+      </div>
+      <div class="form-group">
+        <label>Pausa (min)</label>
+        <input type="number" id="inBreak" min="0" step="5">
+      </div>
+    </div>
+
+    <div class="extra-box" id="extraBox">
+      <div class="extra-title">Rientri nella giornata (tutte le ore sono straordinario)</div>
+      <div id="extraRows"></div>
+      <button type="button" class="btn-add-extra" id="addExtraBtn">+ Aggiungi un altro rientro</button>
+    </div>
+
+    <div class="toggles">
+      <label class="toggle-item">
+        <div>
+          <span>Scala pausa pranzo (30 min)</span>
+          <small>Toglie 30 minuti dal conteggio, utile se resti oltre il turno</small>
+        </div>
+        <input type="checkbox" id="chkLunch">
+      </label>
+      <label class="toggle-item">
+        <div>
+          <span>Orario Flessibile (Flex)</span>
+          <small id="flexHint">Turno ordinario 07:00 - 15:30</small>
+        </div>
+        <input type="checkbox" id="chkFlex">
+      </label>
+      <label class="toggle-item">
+        <div>
+          <span>Turno di Reperibilità (08:00 - 08:00)</span>
+          <small id="repRuleHint">Quota 1/12 calcolata automaticamente</small>
+        </div>
+        <input type="checkbox" id="chkRep">
+      </label>
+      <label class="toggle-item">
+        <div>
+          <span>Giorno Festivo</span>
+          <small>Applica maggiorazioni festive e 0h ordinarie</small>
+        </div>
+        <input type="checkbox" id="chkHol">
+      </label>
+    </div>
+
+    <div class="live-preview" id="livePreview"></div>
+
+    <button type="button" class="btn-save" id="saveDayBtn">Salva Giorno</button>
+    <button type="button" class="btn-reset-day" id="resetDayBtn">&#8634; Ripristina Impostazione Base del Giorno</button>
+  </div>
+</div>
+
+<script>
+// TARIFFE E ALIQUOTE (modificabili da Impostazioni, salvate in localStorage)
+const DEFAULT_RATES = { ferDiu: 14.97, ferNot: 16.93, fesNot: 19.53, previdenza: 0.0915, irpef: 0.35 };
+const RATES = Object.assign({}, DEFAULT_RATES);
+let SETTINGS = { email: '', name: '', opening: null };
+// Orario flessibile predefinito (modificabile da Impostazioni; ogni giorno resta modificabile a mano)
+const DEFAULT_FLEX = { start: '07:00', end: '15:30', brk: 30, friStart: '07:00', friEnd: '11:00', days: [1, 3], from: 9, to: 4 };
+// Santo Patrono locale (modificabile da Impostazioni): giorno e mese, predefinito 29 giugno
+const DEFAULT_PATRON = { on: true, day: 29, month: 6 };
+const PATRON = Object.assign({}, DEFAULT_PATRON);
+const FLEX = { start: DEFAULT_FLEX.start, end: DEFAULT_FLEX.end, brk: DEFAULT_FLEX.brk, friStart: DEFAULT_FLEX.friStart, friEnd: DEFAULT_FLEX.friEnd, days: DEFAULT_FLEX.days.slice(), from: DEFAULT_FLEX.from, to: DEFAULT_FLEX.to };
+
+function loadSettings() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('sr_settings') || '{}');
+    ['ferDiu','ferNot','fesNot','previdenza','irpef'].forEach(k => {
+      if (typeof raw[k] === 'number' && isFinite(raw[k]) && raw[k] >= 0) RATES[k] = raw[k];
+    });
+    if (typeof raw.email === 'string') SETTINGS.email = raw.email;
+    if (typeof raw.name === 'string') SETTINGS.name = raw.name.slice(0, 40);
+    const op = raw.opening;
+    if (op && typeof op === 'object' && typeof op.hhmm === 'string' && Number.isInteger(op.year) && op.year >= 2000 && op.year <= 2100 && Number.isInteger(op.month) && op.month >= 0 && op.month <= 11) {
+      SETTINGS.opening = { hhmm: op.hhmm, year: op.year, month: op.month };
+    }
+    const pt = raw.patron;
+    if (pt && typeof pt === 'object') {
+      if (typeof pt.on === 'boolean') PATRON.on = pt.on;
+      if (Number.isInteger(pt.month) && pt.month >= 1 && pt.month <= 12) PATRON.month = pt.month;
+      if (Number.isInteger(pt.day) && pt.day >= 1 && pt.day <= 31) PATRON.day = pt.day;
+    }
+    const fx = raw.flex;
+    if (fx && typeof fx === 'object') {
+      const okT = t => typeof t === 'string' && /^\d{2}:\d{2}$/.test(t);
+      if (okT(fx.start)) FLEX.start = fx.start;
+      if (okT(fx.end)) FLEX.end = fx.end;
+      if (okT(fx.friStart)) FLEX.friStart = fx.friStart;
+      if (okT(fx.friEnd)) FLEX.friEnd = fx.friEnd;
+      if (Array.isArray(fx.days)) FLEX.days = fx.days.filter(d => [1,2,3,4,5].includes(d));
+      if (Number.isInteger(fx.from) && fx.from >= 0 && fx.from <= 11) FLEX.from = fx.from;
+      if (Number.isInteger(fx.to) && fx.to >= 0 && fx.to <= 11) FLEX.to = fx.to;
+    }
+  } catch (e) {}
+}
+function saveSettings() {
+  localStorage.setItem('sr_settings', JSON.stringify({
+    ferDiu: RATES.ferDiu, ferNot: RATES.ferNot, fesNot: RATES.fesNot,
+    previdenza: RATES.previdenza, irpef: RATES.irpef, email: SETTINGS.email, name: SETTINGS.name, opening: SETTINGS.opening,
+    patron: { on: PATRON.on, day: PATRON.day, month: PATRON.month },
+    flex: { start: FLEX.start, end: FLEX.end, brk: FLEX.brk, friStart: FLEX.friStart, friEnd: FLEX.friEnd, days: FLEX.days, from: FLEX.from, to: FLEX.to }
+  }));
+}
+loadSettings();
+
+function fmtRate(v) { return v.toFixed(2).replace('.', ','); }
+
+function calcNetto(lordo) {
+  const imponibile = lordo * (1 - RATES.previdenza);
+  return imponibile * (1 - RATES.irpef);
+}
+
+const GIORNI_SETT = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let editingDateStr = null;
+
+// Calcolo Pasqua (algoritmo gregoriano)
+function getEasterDate(year) {
+  const f = Math.floor;
+  const G = year % 19;
+  const C = f(year / 100);
+  const H = (C - f(C / 4) - f((8 * C + 13) / 25) + 19 * G + 15) % 30;
+  const I = H - f(H / 28) * (1 - f(29 / (H + 1)) * f((21 - G) / 11));
+  const J = (year + f(year / 4) + I + 2 - C + f(C / 4)) % 7;
+  const L = I - J;
+  const month = 3 + f((L + 40) / 44);
+  const day = L + 28 - 31 * f(month / 4);
+  return new Date(year, month - 1, day);
+}
+
+function isNationalOrLocalHoliday(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = dateObj.getMonth() + 1;
+  const d = dateObj.getDate();
+  const key = `${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const fixedHolidays = [
+    '01-01', // Capodanno
+    '01-06', // Epifania
+    '04-25', // Liberazione
+    '05-01', // Festa Lavoratori
+    '06-02', // Festa Repubblica
+    '08-15', // Ferragosto
+    '11-01', // Tutti i Santi
+    '12-08', // Immacolata
+    '12-25', // Natale
+    '12-26'  // Santo Stefano
+  ];
+  if (fixedHolidays.includes(key)) return true;
+  if (PATRON.on && m === PATRON.month && d === PATRON.day) return true;
+
+  const easter = getEasterDate(y);
+  const easterMonday = new Date(easter);
+  easterMonday.setDate(easter.getDate() + 1);
+  if (dateObj.getTime() === easter.getTime() || dateObj.getTime() === easterMonday.getTime()) {
+    return true;
+  }
+  return false;
+}
+
+function formatDateStr(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getDefaultDayConfig(dateObj) {
+  const dow = dateObj.getDay(); // 0=Dom, 1=Lun, ..., 6=Sab
+  const month = dateObj.getMonth(); // 0=Gen ... 11=Dic
+  const holiday = isNationalOrLocalHoliday(dateObj);
+
+  if (dow === 0 || dow === 6 || holiday) {
+    return {
+      flex: false,
+      rep: false,
+      hol: holiday,
+      start: '',
+      end: '',
+      brk: 0,
+      modified: false
+    };
+  }
+  // Giorni e periodo flessibili scelti in Impostazioni (predefinito: lun e mer da ottobre a maggio)
+  const isFlexPeriod = (FLEX.from <= FLEX.to)
+    ? (month >= FLEX.from && month <= FLEX.to)
+    : (month >= FLEX.from || month <= FLEX.to);
+  if (dow === 5) {
+    // Venerdì: turno corto di 4 ore, senza pausa; se Flex usa il suo orario dedicato
+    if (FLEX.days.includes(5) && isFlexPeriod) {
+      return { flex: true, rep: false, hol: false, start: FLEX.friStart, end: FLEX.friEnd, brk: 0, modified: false };
+    }
+    return {
+      flex: false,
+      rep: false,
+      hol: false,
+      start: '08:00',
+      end: '12:00',
+      brk: 0,
+      modified: false
+    };
+  }
+  if (FLEX.days.includes(dow) && isFlexPeriod) {
+    return {
+      flex: true,
+      rep: false,
+      hol: false,
+      start: FLEX.start,
+      end: FLEX.end,
+      brk: FLEX.brk,
+      modified: false
+    };
+  }
+  return {
+    flex: false,
+    rep: false,
+    hol: false,
+    start: '08:00',
+    end: '16:30',
+    brk: 30,
+    modified: false
+  };
+}
+
+function loadStorage(year) {
+  const raw = localStorage.getItem(`sr_data_${year}`);
+  return raw ? JSON.parse(raw) : { days: {}, paidStr: {} };
+}
+
+function saveStorage(year, data) {
+  localStorage.setItem(`sr_data_${year}`, JSON.stringify(data));
+}
+
+function getDayData(dateObj) {
+  const y = dateObj.getFullYear();
+  const dStr = formatDateStr(dateObj);
+  const store = loadStorage(y);
+  if (store.days && store.days[dStr]) {
+    return store.days[dStr];
+  }
+  return getDefaultDayConfig(dateObj);
+}
+
+function timeToMin(tStr) {
+  if (!tStr) return null;
+  const [h, m] = tStr.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function minToHHMM(mins) {
+  const sign = mins < 0 ? '-' : '';
+  const abs = Math.round(Math.abs(mins));
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  return `${sign}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function minToHHMMSS(mins) {
+  return minToHHMM(mins) + ':00';
+}
+
+// Calcolo dettagliato del singolo giorno (Straordinari + Reperibilità con riduzione -5 min)
+function computeDayMetrics(dateObj, customCfg = null) {
+  const cfg = customCfg || getDayData(dateObj);
+  const dayType = cfg.type || 'work'; // work | leave (licenza) | recup (recupero)
+  const isLeave = dayType === 'leave';
+  const isRecup = dayType === 'recup';
+  const dow = dateObj.getDay();
+  const isSunOrHol = (dow === 0 || cfg.hol);
+  const isSat = (dow === 6 && !cfg.hol);
+
+  // Giorno successivo (per regola Flex -> -5 min alla nottata/mattina 06-08)
+  const nextDate = new Date(dateObj);
+  nextDate.setDate(dateObj.getDate() + 1);
+  const nextCfg = getDayData(nextDate);
+  const nextIsFlex = !!nextCfg.flex;
+
+  // 1. STRAORDINARI
+  let workedMin = 0;
+  let ordMin = 0;
+  if (!isSunOrHol && !isSat) {
+    ordMin = (dow === 5) ? 240 : 480;
+  }
+
+  let strFerDiu = 0;
+  let strFerNot = 0;
+  let strFesNot = 0;
+
+  const sMin = (isLeave || isRecup) ? null : timeToMin(cfg.start);
+  let eMin = (isLeave || isRecup) ? null : timeToMin(cfg.end);
+  const mainValid = sMin !== null && eMin !== null;
+
+  // Classifica un minuto di straordinario nella fascia giusta (diurno/notturno, feriale/festivo)
+  const holCache = {};
+  const classify = (m) => {
+    const dayOffset = Math.floor(m / 1440);
+    const modMin = m % 1440;
+    const isNight = (modMin >= 1320 || modMin < 360); // 22:00 - 06:00
+    let curIsHoliday = isSunOrHol;
+    if (dayOffset > 0) {
+      if (holCache[dayOffset] === undefined) {
+        const dNext = new Date(dateObj);
+        dNext.setDate(dateObj.getDate() + dayOffset);
+        const nCfg = getDayData(dNext);
+        holCache[dayOffset] = (dNext.getDay() === 0 || nCfg.hol);
+      }
+      curIsHoliday = holCache[dayOffset];
+    }
+    if (curIsHoliday) {
+      if (isNight) strFesNot++;
+      else strFerNot++; // Festivo diurno = fascia 16.93
+    } else {
+      if (isNight) strFerNot++; // Feriale notturno = fascia 16.93
+      else strFerDiu++; // Feriale diurno = fascia 14.97
+    }
+  };
+
+  // Turno principale: la pausa e le ore ordinarie si scalano dall'inizio, il resto è straordinario
+  const covered = new Set();
+  let mainWorked = 0;
+  if (mainValid) {
+    if (eMin <= sMin) eMin += 1440; // attraversa mezzanotte
+    mainWorked = Math.max(0, eMin - sMin - (Number(cfg.brk) || 0));
+    for (let m = sMin; m < eMin; m++) covered.add(m);
+    if (mainWorked > ordMin) {
+      let ordToConsume = ordMin + (Number(cfg.brk) || 0);
+      for (let m = sMin; m < eMin; m++) {
+        if (ordToConsume > 0) { ordToConsume--; continue; }
+        classify(m);
+      }
+    }
+  }
+
+  // Rientri: tutte le ore sono straordinario, classificate per fascia oraria
+  // (i minuti già compresi nel turno principale o in un altro rientro non si contano due volte)
+  let extraWorked = 0;
+  if (!isLeave && !isRecup && Array.isArray(cfg.extra)) {
+    cfg.extra.forEach(iv => {
+      const s2 = timeToMin(iv && iv.start);
+      let e2 = timeToMin(iv && iv.end);
+      if (s2 === null || e2 === null) return;
+      if (e2 <= s2) e2 += 1440; // attraversa mezzanotte
+      for (let m = s2; m < e2; m++) {
+        if (covered.has(m)) continue;
+        covered.add(m);
+        extraWorked++;
+        classify(m);
+      }
+    });
+  }
+  workedMin = mainWorked + extraWorked;
+
+  // Ore in meno rispetto all'orario ordinario (o recupero dell'intera giornata): da scalare dallo straordinario
+  let deficitMin = 0;
+  if (ordMin > 0) {
+    if (isRecup) deficitMin = ordMin;
+    else if (!isLeave && mainValid && mainWorked < ordMin) deficitMin = ordMin - mainWorked;
+  }
+
+  // 2. REPERIBILITÀ (Turno 08:00 - 08:00, 1h ogni 12h)
+  // Regola utente: se fatta il giorno prima di un giorno di flessibilità, scala 5 minuti alla nottata del giorno
+  let repFerDiu = 0;
+  let repFerNot = 0;
+  let repFesNot = 0;
+
+  if (cfg.rep) {
+    if (isSunOrHol) {
+      // Domenica / Festivo: 0:10 Fer.Diu (06-08 lun) + 1:20 Fest.Diu + 0:30 Fest.Nott = 2:00
+      repFerDiu = 10;
+      repFerNot = 80;
+      repFesNot = 30;
+    } else if (isSat) {
+      // Sabato: 1:20 Fer.Diu + 0:10 Fer.Nott (22-24) + 0:30 Fest.Nott (00-06) = 2:00
+      repFerDiu = 80;
+      repFerNot = 10;
+      repFesNot = 30;
+    } else if (dow === 5) {
+      // Venerdì: 1:00 Fer.Diu + 0:40 Fer.Nott = 1:40
+      repFerDiu = 60;
+      repFerNot = 40;
+      repFesNot = 0;
+    } else {
+      // Lunedì - Giovedì: 0:37 Fer.Diu + 0:40 Fer.Nott = 1:17
+      repFerDiu = 37;
+      repFerNot = 40;
+      repFesNot = 0;
+    }
+
+    // Applica riduzione di 5 minuti se il giorno seguente è Flessibile
+    // Scaliamo 5 minuti dalla fascia notturna della giornata (come richiesto: "scala 5 minuti alla nottata del giorno")
+    if (nextIsFlex) {
+      if (repFerNot >= 5) {
+        repFerNot -= 5;
+      } else if (repFesNot >= 5) {
+        repFesNot -= 5;
+      } else if (repFerDiu >= 5) {
+        repFerDiu -= 5;
+      }
+    }
+  }
+
+  return {
+    cfg,
+    dayType,
+    deficitMin,
+    extraWorked,
+    leaveCounted: isLeave && ordMin > 0,
+    recupCounted: isRecup && ordMin > 0,
+    nextIsFlex,
+    workedMin,
+    ordMin,
+    strFerDiu,
+    strFerNot,
+    strFesNot,
+    strTot: strFerDiu + strFerNot + strFesNot,
+    repFerDiu,
+    repFerNot,
+    repFesNot,
+    repTot: repFerDiu + repFerNot + repFesNot
+  };
+}
+
+let dayViewMode = 'grid';
+try { dayViewMode = (localStorage.getItem('sr_view') === 'list') ? 'list' : 'grid'; } catch (e) {}
+
+function fmtShort(min) {
+  const a = Math.round(Math.abs(min));
+  return Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0');
+}
+
+function renderDaysGrid() {
+  const container = document.getElementById('daysList');
+  container.innerHTML = '';
+  const dim = new Date(currentYear, currentMonth + 1, 0).getDate();
+  const lead = (new Date(currentYear, currentMonth, 1).getDay() + 6) % 7; // settimana da lunedì
+  const today = new Date();
+  const grid = document.createElement('div');
+  grid.className = 'cal-grid';
+
+  ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'].forEach(n => {
+    const h = document.createElement('div');
+    h.className = 'cal-dow';
+    h.textContent = n;
+    grid.appendChild(h);
+  });
+  for (let i = 0; i < lead; i++) {
+    const e = document.createElement('div');
+    e.className = 'cal-empty';
+    grid.appendChild(e);
+  }
+
+  for (let d = 1; d <= dim; d++) {
+    const dateObj = new Date(currentYear, currentMonth, d);
+    const m = computeDayMetrics(dateObj);
+    const dow = dateObj.getDay();
+    const isWk = (dow === 0 || dow === 6);
+    const isToday = today.getFullYear() === currentYear && today.getMonth() === currentMonth && today.getDate() === d;
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell' + (m.cfg.hol ? ' hol' : (isWk ? ' wk' : '')) +
+      (m.dayType === 'leave' ? ' leave' : '') + (m.dayType === 'recup' ? ' recup' : '') +
+      (m.cfg.modified ? ' mod' : '') + (isToday ? ' today' : '');
+
+    let tags = '';
+    if (m.dayType === 'leave') tags += `<span class="cb cb-l">${leaveKindShort(m.cfg.leaveKind)}</span>`;
+    if (m.dayType === 'recup') tags += `<span class="cb cb-c">REC</span>`;
+    if (m.cfg.flex) tags += `<span class="cb cb-f">F</span>`;
+    if (m.cfg.rep) tags += `<span class="cb cb-r">R</span>`;
+    if (m.extraWorked > 0) tags += `<span class="cb cb-i">RIE</span>`;
+
+    let vals = '';
+    if (m.strTot > 0) vals += `<div class="cal-val v-str">+${fmtShort(m.strTot)}</div>`;
+    if (m.deficitMin > 0) vals += `<div class="cal-val v-def">-${fmtShort(m.deficitMin)}</div>`;
+
+    cell.innerHTML = `<div class="cal-num">${d}</div><div class="cal-tags">${tags}</div>${vals}`;
+    cell.addEventListener('click', () => openDayModal(dateObj));
+    grid.appendChild(cell);
+  }
+  container.appendChild(grid);
+
+  const legend = document.createElement('div');
+  legend.className = 'cal-legend';
+  legend.innerHTML = '<span><b>F</b> flex</span><span><b>R</b> reperibilità</span><span><b>LIC</b> licenza</span><span><b>REC</b> recupero</span><span><b>RIE</b> rientri</span><span style="color:var(--primary)"><b>+</b> straordinario</span><span style="color:#b45309"><b>-</b> ore scalate</span>';
+  container.appendChild(legend);
+}
+
+function renderDaysList() {
+  const g = document.getElementById('viewGridBtn'), l = document.getElementById('viewListBtn');
+  if (g) g.classList.toggle('active', dayViewMode === 'grid');
+  if (l) l.classList.toggle('active', dayViewMode === 'list');
+  if (dayViewMode === 'grid') renderDaysGrid(); else renderDaysListView();
+}
+
+function renderDaysListView() {
+  const container = document.getElementById('daysList');
+  container.innerHTML = '';
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateObj = new Date(currentYear, currentMonth, d);
+    const m = computeDayMetrics(dateObj);
+    const dow = dateObj.getDay();
+    const isWeekend = (dow === 0 || dow === 6);
+
+    const card = document.createElement('div');
+    card.className = 'day-card' +
+      (m.cfg.hol ? ' holiday' : (isWeekend ? ' weekend' : '')) +
+      (m.cfg.modified ? ' modified' : '');
+
+    let tags = '';
+    if (m.cfg.hol) tags += `<span class="tag tag-hol">FESTIVO</span>`;
+    if (m.dayType === 'leave') tags += `<span class="tag tag-leave">IN LICENZA</span>`;
+    if (m.dayType === 'recup') tags += `<span class="tag tag-recup">RECUPERO</span>`;
+    if (m.cfg.flex) tags += `<span class="tag tag-flex">FLEX</span>`;
+    if (m.cfg.rep) tags += `<span class="tag tag-rep">REPERIB.</span>`;
+    if (m.cfg.modified) tags += `<span class="tag tag-mod">MODIFICATO</span>`;
+
+    const leaveName = leaveKindName(m.cfg.leaveKind);
+    const hoursText = m.dayType === 'leave'
+      ? `In licenza (${leaveName})` + (m.ordMin > 0 ? '' : ' - non scalata: giorno non lavorativo')
+      : m.dayType === 'recup'
+      ? 'Recupero compensativo' + (m.ordMin > 0 ? '' : ' - giorno non lavorativo, nulla da scalare')
+      : (m.cfg.start && m.cfg.end)
+      ? `${m.cfg.start} - ${m.cfg.end} (Pausa ${m.cfg.brk}m • Lav. ${minToHHMM(m.workedMin)})`
+      : 'Riposo / Nessun turno ordinario';
+
+    const extraText = (m.extraWorked > 0 && Array.isArray(m.cfg.extra))
+      ? ' • Rientri: ' + m.cfg.extra.filter(iv => iv.start && iv.end).map(iv => iv.start + '-' + iv.end).join(', ')
+      : '';
+    let rightHtml = '';
+    if (m.strTot > 0) {
+      rightHtml += `<span class="pill-str">+${minToHHMM(m.strTot)} Str.</span>`;
+    }
+    if (m.repTot > 0) {
+      const note5 = m.nextIsFlex ? ' (-5m)' : '';
+      rightHtml += `<span class="pill-rep">${minToHHMM(m.repTot)} Rep.${note5}</span>`;
+    }
+    if (m.dayType === 'leave') {
+      rightHtml += `<span class="pill-leave">In licenza</span>`;
+    }
+    if (m.deficitMin > 0) {
+      rightHtml += `<span class="pill-def">-${minToHHMM(m.deficitMin)} dal recupero</span>`;
+    }
+    if (!rightHtml) {
+      rightHtml = `<span class="pill-zero">Ordinario</span>`;
+    }
+
+    card.innerHTML = `
+      <div class="day-left">
+        <div class="day-date">${String(d).padStart(2,'0')} ${GIORNI_SETT[dow]} ${tags}</div>
+        <div class="day-hours">${hoursText}${extraText}</div>
+      </div>
+      <div class="day-right">${rightHtml}</div>
+    `;
+
+    card.addEventListener('click', () => openDayModal(dateObj));
+    container.appendChild(card);
+  }
+}
+
+function computeMonthSummary(year, monthIdx, carryBands = null) {
+  const cb = Object.assign({ d: 0, n: 0, f: 0, debt: 0 }, carryBands || {});
+  const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+  let strFerDiu = 0, strFerNot = 0, strFesNot = 0;
+  let repCount = 0, repFerDiu = 0, repFerNot = 0, repFesNot = 0;
+  let deficitMin = 0, recupDays = 0, leaveOrd = 0, leave937 = 0, leavePar = 0;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateObj = new Date(year, monthIdx, d);
+    const m = computeDayMetrics(dateObj);
+    strFerDiu += m.strFerDiu;
+    strFerNot += m.strFerNot;
+    strFesNot += m.strFesNot;
+    deficitMin += m.deficitMin;
+    if (m.recupCounted) recupDays++;
+    if (m.leaveCounted) { if (m.cfg.leaveKind === '937') leave937++; else if (m.cfg.leaveKind === 'par') leavePar++; else leaveOrd++; }
+
+    if (m.cfg.rep) {
+      repCount++;
+      repFerDiu += m.repFerDiu;
+      repFerNot += m.repFerNot;
+      repFesNot += m.repFesNot;
+    }
+  }
+
+  const strTot = strFerDiu + strFerNot + strFesNot;
+  const repTot = repFerDiu + repFerNot + repFesNot;
+
+  // Straordinari PAGATI: li inserisce l'utente ogni mese (default 00:00), nulla è automatico
+  const store = loadStorage(year);
+  const paidStrRaw = (store.paidStr && store.paidStr[monthIdx]) ? store.paidStr[monthIdx] : '00:00';
+  const paidInput = timeToMin(paidStrRaw) || 0;
+
+  // Ore disponibili per fascia = riporto + maturate nel mese
+  const disp = { d: cb.d + strFerDiu, n: cb.n + strFerNot, f: cb.f + strFesNot };
+
+  // Ore in meno e recuperi (più l'eventuale debito del mese prima): si scalano dallo straordinario,
+  // partendo dalla fascia diurna; ciò che non trova ore da scalare diventa debito da riportare
+  let toScale = deficitMin + cb.debt;
+  ['d', 'n', 'f'].forEach(k => {
+    const take = Math.min(disp[k], toScale);
+    disp[k] -= take;
+    toScale -= take;
+  });
+  const debtOut = toScale;
+  const scaledMin = deficitMin + cb.debt - debtOut;
+  const strDisp = disp.d + disp.n + disp.f;
+
+  const paidStrMin = Math.min(paidInput, strDisp);
+  const paidCapped = paidInput > strDisp;
+  // Le ore pagate sono ripartite proporzionalmente tra le fasce disponibili
+  const ratio = strDisp > 0 ? paidStrMin / strDisp : 0;
+  const paidB = { d: disp.d * ratio, n: disp.n * ratio, f: disp.f * ratio };
+  const resBands = { d: disp.d - paidB.d, n: disp.n - paidB.n, f: disp.f - paidB.f, debt: debtOut };
+  const strResiduo = strDisp - paidStrMin;
+
+  // Compenso straordinari = SOLO ore pagate inserite
+  const lordoStr = (paidB.d / 60) * RATES.ferDiu +
+                   (paidB.n / 60) * RATES.ferNot +
+                   (paidB.f / 60) * RATES.fesNot;
+  const nettoStr = calcNetto(lordoStr);
+  const carryOverStrMin = cb.d + cb.n + cb.f;
+
+  // Reperibilità: TUTTA IN AUTOMATICO A PAGAMENTO
+  const lordoRep = (repFerDiu / 60) * RATES.ferDiu +
+                   (repFerNot / 60) * RATES.ferNot +
+                   (repFesNot / 60) * RATES.fesNot;
+  const nettoRep = calcNetto(lordoRep);
+
+  return {
+    strFerDiu, strFerNot, strFesNot, strTot,
+    carryOverStrMin, strDisp, paidStrRaw, paidStrMin, paidCapped, strResiduo, resBands,
+    deficitMin, scaledMin, debtIn: cb.debt, debtOut, recupDays, leaveOrd, leave937, leavePar,
+    lordoStr, nettoStr,
+    repCount, repFerDiu, repFerNot, repFesNot, repTot,
+    lordoRep, nettoRep,
+    totLordo: lordoStr + lordoRep,
+    totNetto: nettoStr + nettoRep
+  };
+}
+
+// Saldo iniziale dello straordinario: ore che l'utente ha già quando inizia a usare l'app.
+// Dal mese indicato sostituisce il riporto calcolato dai mesi prima.
+function openingBalance() {
+  const o = SETTINGS.opening;
+  if (!o || typeof o.hhmm !== 'string') return null;
+  const t = o.hhmm.trim();
+  if (!/^-?\d{1,4}:\d{2}$/.test(t)) return null;
+  const neg = t.startsWith('-');
+  const mins = timeToMin(t.replace('-', '')) || 0;
+  if (!mins) return null;
+  return { year: o.year, month: o.month, carry: neg ? { d: 0, n: 0, f: 0, debt: mins } : { d: mins, n: 0, f: 0, debt: 0 } };
+}
+
+// Il riporto passa da un anno al successivo se l'anno prima ha dati salvati o contiene il saldo iniziale
+function autoCarry(year, depth = 0) {
+  const op = openingBalance();
+  if (depth < 6 && (localStorage.getItem(`sr_data_${year - 1}`) || (op && op.year <= year - 1))) {
+    return getAllYearSummaries(year - 1, depth + 1)[11].resBands;
+  }
+  return null;
+}
+
+function getAllYearSummaries(year, depth = 0) {
+  const list = [];
+  const allot = (loadStorage(year).leave) || {};
+  const aOrd = Number(allot.ord) || 0;
+  const a937 = Number(allot.l937) || 0;
+  const aPar = Number(allot.par) || 0;
+  const op = openingBalance();
+  let carry = autoCarry(year, depth) || { d: 0, n: 0, f: 0, debt: 0 };
+  let usedOrd = 0, used937 = 0, usedPar = 0;
+  for (let m = 0; m < 12; m++) {
+    if (op && op.year === year && op.month === m) carry = op.carry;
+    const s = computeMonthSummary(year, m, carry);
+    usedOrd += s.leaveOrd;
+    used937 += s.leave937;
+    usedPar += s.leavePar;
+    s.leaveOrdAllot = aOrd; s.leave937Allot = a937; s.leaveParAllot = aPar;
+    s.leaveOrdUsed = usedOrd; s.leave937Used = used937; s.leaveParUsed = usedPar;
+    s.leaveOrdRem = aOrd - usedOrd; s.leave937Rem = a937 - used937; s.leaveParRem = aPar - usedPar;
+    list.push(s);
+    carry = s.resBands;
+  }
+  return list;
+}
+
+function leaveKindName(k) { return k === '937' ? 'Licenza 937' : (k === 'par' ? 'Licenza parentale' : 'Licenza ordinaria'); }
+function leaveKindShort(k) { return k === '937' ? 'L937' : (k === 'par' ? 'PAR' : 'LIC'); }
+function dayTypeLabel(dm) {
+  if (dm.dayType === 'leave') return leaveKindName(dm.cfg.leaveKind).toUpperCase();
+  if (dm.dayType === 'recup') return 'RECUPERO';
+  return '';
+}
+function fmtDays(v) { return String(Math.round(v * 10) / 10).replace('.', ','); }
+
+function fmtEuro(val) {
+  return val.toFixed(2).replace('.', ',') + ' €';
+}
+
+
+function renderMonthReport(s) {
+  const el = document.getElementById('monthReport');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="summary-box" style="margin-top:14px; border:2px solid var(--primary);">
+      <h2 style="color: var(--primary);">Report di ${MESI[currentMonth]} ${currentYear}</h2>
+      <div class="rep-title">Straordinari</div>
+      <div class="rep-line"><span>Maturati nel mese</span><b>${minToHHMM(s.strTot)}</b></div>
+      <div class="rep-line"><span>Riporto mese precedente</span><b>${minToHHMM(s.carryOverStrMin)}</b></div>
+      ${(s.scaledMin > 0 || s.debtIn > 0) ? `<div class="rep-line"><span>Ore scalate (ore in meno / recuperi)</span><b style="color:var(--accent)">-${minToHHMM(s.scaledMin)}</b></div>` : ''}
+      ${s.debtIn > 0 ? `<div class="rep-line"><span>Debito dal mese precedente (incluso sopra)</span><b>${minToHHMM(s.debtIn)}</b></div>` : ''}
+      <div class="rep-line"><span>Totale disponibili</span><b>${minToHHMM(s.strDisp)}</b></div>
+      <div class="rep-line"><span>Ore pagate (inserite)</span><b>${s.paidStrRaw}</b></div>
+      <div class="rep-line hl"><span>Ore di recupero residue</span><b>${minToHHMM(s.strResiduo)}</b></div>
+      ${s.debtOut > 0 ? `<div class="rep-line hl"><span>Ore a debito (portate al mese dopo)</span><b style="color:#b91c1c">-${minToHHMM(s.debtOut)}</b></div>` : ''}
+      <div class="rep-line"><span>Da percepire sulle ore pagate (lordo / netto)</span><b>${fmtEuro(s.lordoStr)} / ${fmtEuro(s.nettoStr)}</b></div>
+
+      <div class="rep-title" style="color:#166534">Licenze e recuperi</div>
+      <div class="rep-line"><span>Giorni di recupero nel mese</span><b>${s.recupDays}</b></div>
+      <div class="rep-line"><span>Licenza ordinaria: usati nel mese / residuo</span><b style="${s.leaveOrdRem < 0 ? 'color:#b91c1c' : ''}">${s.leaveOrd} / ${fmtDays(s.leaveOrdRem)} (su ${fmtDays(s.leaveOrdAllot)})</b></div>
+      <div class="rep-line"><span>Licenza parentale: usati nel mese / ${s.leaveParAllot > 0 ? 'residuo' : 'totale anno'}</span><b>${s.leavePar} / ${s.leaveParAllot > 0 ? fmtDays(s.leaveParRem) + ' (su ' + fmtDays(s.leaveParAllot) + ')' : s.leaveParUsed}</b></div>
+      <div class="rep-line"><span>Licenza 937: usati nel mese / residuo</span><b style="${s.leave937Rem < 0 ? 'color:#b91c1c' : ''}">${s.leave937} / ${fmtDays(s.leave937Rem)} (su ${fmtDays(s.leave937Allot)})</b></div>
+
+      <div class="rep-title" style="color:var(--purple)">Reperibilità</div>
+      <div class="rep-line"><span>Turni inseriti</span><b>${s.repCount}</b></div>
+      <div class="rep-line"><span>Ore totali a pagamento</span><b>${minToHHMM(s.repTot)}</b></div>
+      <div class="rep-line"><span>Fer. diurno / Fer.not-Fest.diu / Fest.not</span><b>${minToHHMM(s.repFerDiu)} / ${minToHHMM(s.repFerNot)} / ${minToHHMM(s.repFesNot)}</b></div>
+      <div class="rep-line"><span>Da percepire (lordo / netto)</span><b>${fmtEuro(s.lordoRep)} / ${fmtEuro(s.nettoRep)}</b></div>
+
+      <div class="rep-line tot"><span>TOTALE da percepire (lordo / netto)</span><b>${fmtEuro(s.totLordo)} / ${fmtEuro(s.totNetto)}</b></div>
+    </div>`;
+}
+
+function renderSummaryAndAnnual() {
+  const all = getAllYearSummaries(currentYear);
+  const s = all[currentMonth];
+
+  document.getElementById('sumStrFerDiu').textContent = minToHHMM(s.strFerDiu);
+  document.getElementById('sumStrFerNot').textContent = minToHHMM(s.strFerNot);
+  document.getElementById('sumStrFesNot').textContent = minToHHMM(s.strFesNot);
+  document.getElementById('sumStrTot').textContent = minToHHMM(s.strTot);
+  document.getElementById('sumStrDisp').textContent = `Disp. (con riporto): ${minToHHMM(s.strDisp)}` + (s.paidCapped ? ' - ore pagate superiori alle disponibili: considerate ' + minToHHMM(s.paidStrMin) : '');
+  document.getElementById('sumStrLordo').textContent = fmtEuro(s.lordoStr);
+  document.getElementById('sumStrNetto').textContent = fmtEuro(s.nettoStr);
+  document.getElementById('paidStrInput').value = s.paidStrRaw;
+  document.getElementById('sumStrRes').textContent = minToHHMM(s.strResiduo);
+
+  document.getElementById('sumRepTot').textContent = `${s.repCount} turni (${minToHHMM(s.repTot)})`;
+  document.getElementById('sumRepFerDiu').textContent = minToHHMM(s.repFerDiu);
+  document.getElementById('sumRepFerNot').textContent = minToHHMM(s.repFerNot);
+  document.getElementById('sumRepFesNot').textContent = minToHHMM(s.repFesNot);
+  document.getElementById('sumRepLordo').textContent = fmtEuro(s.lordoRep);
+  document.getElementById('sumRepNetto').textContent = fmtEuro(s.nettoRep);
+
+  document.getElementById('sumTotLordo').textContent = fmtEuro(s.totLordo);
+  document.getElementById('sumTotNetto').textContent = fmtEuro(s.totNetto);
+  renderMonthReport(s);
+
+  // Annuale
+  document.getElementById('annYearTitle').textContent = currentYear;
+  const tbody = document.getElementById('annualTableBody');
+  tbody.innerHTML = '';
+
+  let yStrMin = 0, yLordoStr = 0, yNettoStr = 0;
+  let yRepMin = 0, yLordoRep = 0, yNettoRep = 0;
+
+  all.forEach((ms, idx) => {
+    yStrMin += ms.strTot;
+    yLordoStr += ms.lordoStr;
+    yNettoStr += ms.nettoStr;
+    yRepMin += ms.repTot;
+    yLordoRep += ms.lordoRep;
+    yNettoRep += ms.nettoRep;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${MESI[idx].slice(0,3)}</td>
+      <td>${minToHHMM(ms.strTot)}</td>
+      <td>${ms.lordoStr.toFixed(0)}€ / <b>${ms.nettoStr.toFixed(0)}€</b></td>
+      <td>${minToHHMM(ms.repTot)}</td>
+      <td>${ms.lordoRep.toFixed(0)}€ / <b>${ms.nettoRep.toFixed(0)}€</b></td>
+      <td style="color:var(--success); font-weight:700;">${fmtEuro(ms.totNetto)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const trTot = document.createElement('tr');
+  trTot.className = 'tot-row';
+  trTot.innerHTML = `
+    <td>TOT</td>
+    <td>${minToHHMM(yStrMin)}</td>
+    <td>${yLordoStr.toFixed(0)}€ / ${yNettoStr.toFixed(0)}€</td>
+    <td>${minToHHMM(yRepMin)}</td>
+    <td>${yLordoRep.toFixed(0)}€ / ${yNettoRep.toFixed(0)}€</td>
+    <td style="color:var(--success);">${fmtEuro(yNettoStr + yNettoRep)}</td>
+  `;
+  tbody.appendChild(trTot);
+}
+
+// MODAL LOGIC
+const MAX_EXTRA = 4;
+function readExtraRows(raw) {
+  const rows = Array.from(document.querySelectorAll('#extraRows .extra-row')).map(r => ({
+    start: r.querySelector('.extraStart').value,
+    end: r.querySelector('.extraEnd').value
+  }));
+  return raw ? rows : rows.filter(iv => iv.start && iv.end);
+}
+function renderExtraRows(list) {
+  const box = document.getElementById('extraRows');
+  box.innerHTML = '';
+  const rows = (list && list.length) ? list.slice(0, MAX_EXTRA) : [{ start: '', end: '' }];
+  rows.forEach((iv, i) => {
+    const row = document.createElement('div');
+    row.className = 'extra-row';
+    row.innerHTML = `<div class="form-group"><label>Ingresso ${i + 1}</label><input type="time" class="extraStart"></div>` +
+      `<div class="form-group"><label>Uscita ${i + 1}</label><input type="time" class="extraEnd"></div>` +
+      `<button type="button" class="btn-del-extra" aria-label="Elimina rientro">&times;</button>`;
+    row.querySelector('.extraStart').value = iv.start || '';
+    row.querySelector('.extraEnd').value = iv.end || '';
+    row.querySelector('.btn-del-extra').addEventListener('click', () => {
+      const cur = readExtraRows(true);
+      cur.splice(i, 1);
+      renderExtraRows(cur);
+      updateLivePreview();
+    });
+    row.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', updateLivePreview);
+      inp.addEventListener('change', updateLivePreview);
+    });
+    box.appendChild(row);
+  });
+  document.getElementById('addExtraBtn').style.display = rows.length >= MAX_EXTRA ? 'none' : '';
+}
+document.getElementById('addExtraBtn').addEventListener('click', () => {
+  const cur = readExtraRows(true);
+  if (cur.length >= MAX_EXTRA) return;
+  cur.push({ start: '', end: '' });
+  renderExtraRows(cur);
+});
+
+function openDayModal(dateObj) {
+  editingDateStr = formatDateStr(dateObj);
+  const cfg = getDayData(dateObj);
+  const dow = dateObj.getDay();
+
+  document.getElementById('modalTitle').textContent =
+    `${dateObj.getDate()} ${MESI[dateObj.getMonth()]} ${dateObj.getFullYear()} (${GIORNI_SETT[dow]})`;
+
+  document.getElementById('inStart').value = cfg.start || '';
+  document.getElementById('inEnd').value = cfg.end || '';
+  document.getElementById('inBreak').value = cfg.brk || 0;
+  document.getElementById('chkFlex').checked = !!cfg.flex;
+  document.getElementById('chkRep').checked = !!cfg.rep;
+  document.getElementById('chkHol').checked = !!cfg.hol;
+  document.getElementById('inType').value = cfg.type || 'work';
+  document.getElementById('inLeaveKind').value = cfg.leaveKind || 'ord';
+  renderExtraRows(cfg.extra);
+
+  updateLivePreview();
+  document.getElementById('dayModal').classList.add('open');
+}
+
+function updateLivePreview() {
+  if (!editingDateStr) return;
+  document.getElementById('chkLunch').checked = (Number(document.getElementById('inBreak').value) || 0) > 0;
+  const [y, m, d] = editingDateStr.split('-').map(Number);
+  const dateObj = new Date(y, m - 1, d);
+
+  const tempCfg = {
+    start: document.getElementById('inStart').value,
+    end: document.getElementById('inEnd').value,
+    brk: Number(document.getElementById('inBreak').value) || 0,
+    flex: document.getElementById('chkFlex').checked,
+    rep: document.getElementById('chkRep').checked,
+    hol: document.getElementById('chkHol').checked,
+    type: document.getElementById('inType').value,
+    leaveKind: document.getElementById('inLeaveKind').value,
+    extra: readExtraRows(),
+    modified: true
+  };
+
+  const isWork = tempCfg.type === 'work';
+  document.getElementById('leaveKindRow').style.display = tempCfg.type === 'leave' ? 'flex' : 'none';
+  const tr = document.getElementById('timeRow');
+  tr.style.opacity = isWork ? '' : '0.4';
+  tr.style.pointerEvents = isWork ? '' : 'none';
+  const xb = document.getElementById('extraBox');
+  xb.style.opacity = isWork ? '' : '0.4';
+  xb.style.pointerEvents = isWork ? '' : 'none';
+
+  const metrics = computeDayMetrics(dateObj, tempCfg);
+  const hint = document.getElementById('repRuleHint');
+  if (metrics.nextIsFlex) {
+    hint.textContent = 'Domani è Flex: applicata riduzione -5 min sulla nottata';
+    hint.style.color = '#ea580c';
+  } else {
+    hint.textContent = 'Quota 1/12 standard (domani non è Flex)';
+    hint.style.color = '';
+  }
+
+  const lordoStr = (metrics.strFerDiu/60)*RATES.ferDiu + (metrics.strFerNot/60)*RATES.ferNot + (metrics.strFesNot/60)*RATES.fesNot;
+  const lordoRep = (metrics.repFerDiu/60)*RATES.ferDiu + (metrics.repFerNot/60)*RATES.ferNot + (metrics.repFesNot/60)*RATES.fesNot;
+
+  const typeNote = tempCfg.type === 'leave'
+    ? `<div><span>In licenza:</span> <b style="color:#166534">${leaveKindName(tempCfg.leaveKind)}${metrics.ordMin > 0 ? ' (scala 1 giorno)' : ' - giorno non lavorativo, non scalata'}</b></div>`
+    : '';
+  document.getElementById('livePreview').innerHTML = `
+    ${typeNote}
+    ${metrics.extraWorked > 0 ? `<div><span>Rientri (tutto straordinario):</span> <b style="color:var(--primary)">${minToHHMM(metrics.extraWorked)}</b></div>` : ''}
+    <div><span>Scalate dal recupero:</span> <b style="color:var(--accent)">${metrics.deficitMin > 0 ? '-' + minToHHMM(metrics.deficitMin) : '00:00'}</b></div>
+    <div><span>Ore Lavorate / Ordinarie:</span> <b>${minToHHMM(metrics.workedMin)} / ${minToHHMM(metrics.ordMin)}</b></div>
+    <div><span>Straordinario Giorno:</span> <b style="color:var(--primary)">${minToHHMM(metrics.strTot)} (Lordo ${fmtEuro(lordoStr)} | Netto ${fmtEuro(calcNetto(lordoStr))})</b></div>
+    <div><span>Reperibilità Giorno (Pagata):</span> <b style="color:var(--purple)">${minToHHMM(metrics.repTot)} (Lordo ${fmtEuro(lordoRep)} | Netto ${fmtEuro(calcNetto(lordoRep))})</b></div>
+  `;
+}
+
+// EVENTI
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = btn.dataset.preset;
+    if (p !== 'off') document.getElementById('inType').value = 'work';
+    if (p === 'std') {
+      document.getElementById('inStart').value = '08:00';
+      document.getElementById('inEnd').value = '16:30';
+      document.getElementById('inBreak').value = 30;
+      document.getElementById('chkFlex').checked = false;
+      document.getElementById('chkHol').checked = false;
+    } else if (p === 'flex') {
+      const isFri = editingDateStr && new Date(editingDateStr + 'T12:00:00').getDay() === 5;
+      document.getElementById('inStart').value = isFri ? FLEX.friStart : FLEX.start;
+      document.getElementById('inEnd').value = isFri ? FLEX.friEnd : FLEX.end;
+      document.getElementById('inBreak').value = isFri ? 0 : FLEX.brk;
+      document.getElementById('chkFlex').checked = true;
+      document.getElementById('chkHol').checked = false;
+    } else if (p === 'fri') {
+      document.getElementById('inStart').value = '08:00';
+      document.getElementById('inEnd').value = '12:00';
+      document.getElementById('inBreak').value = 0;
+      document.getElementById('chkFlex').checked = false;
+      document.getElementById('chkHol').checked = false;
+    } else if (p === 'off') {
+      document.getElementById('inStart').value = '';
+      document.getElementById('inEnd').value = '';
+      document.getElementById('inBreak').value = 0;
+      document.getElementById('chkFlex').checked = false;
+    }
+    updateLivePreview();
+  });
+});
+
+['inStart', 'inEnd', 'inBreak', 'chkFlex', 'chkRep', 'chkHol', 'inType', 'inLeaveKind'].forEach(id => {
+  document.getElementById(id).addEventListener('change', updateLivePreview);
+  document.getElementById(id).addEventListener('input', updateLivePreview);
+});
+
+document.getElementById('chkLunch').addEventListener('change', (e) => {
+  document.getElementById('inBreak').value = e.target.checked ? 30 : 0;
+  updateLivePreview();
+});
+
+document.getElementById('saveDayBtn').addEventListener('click', () => {
+  if (!editingDateStr) return;
+  const [y] = editingDateStr.split('-').map(Number);
+  const store = loadStorage(y);
+  store.days[editingDateStr] = {
+    start: document.getElementById('inStart').value,
+    end: document.getElementById('inEnd').value,
+    brk: Number(document.getElementById('inBreak').value) || 0,
+    flex: document.getElementById('chkFlex').checked,
+    rep: document.getElementById('chkRep').checked,
+    hol: document.getElementById('chkHol').checked,
+    type: document.getElementById('inType').value,
+    leaveKind: document.getElementById('inLeaveKind').value,
+    extra: readExtraRows(),
+    modified: true
+  };
+  saveStorage(y, store);
+  document.getElementById('dayModal').classList.remove('open');
+  refreshAll();
+});
+
+document.getElementById('resetDayBtn').addEventListener('click', () => {
+  if (!editingDateStr) return;
+  const [y] = editingDateStr.split('-').map(Number);
+  const store = loadStorage(y);
+  if (store.days && store.days[editingDateStr]) {
+    delete store.days[editingDateStr];
+    saveStorage(y, store);
+  }
+  document.getElementById('dayModal').classList.remove('open');
+  refreshAll();
+});
+
+document.getElementById('closeModalBtn').addEventListener('click', () => {
+  document.getElementById('dayModal').classList.remove('open');
+});
+
+document.getElementById('paidStrInput').addEventListener('change', (e) => {
+  let val = e.target.value.trim();
+  if (/^\d+$/.test(val)) val = val.padStart(2, '0') + ':00';
+  if (!/^\d{1,3}:\d{2}$/.test(val)) val = '00:00';
+  const store = loadStorage(currentYear);
+  if (!store.paidStr) store.paidStr = {};
+  store.paidStr[currentMonth] = val;
+  saveStorage(currentYear, store);
+  refreshAll();
+});
+
+// NAVIGAZIONE ANNO / MESE / TAB
+const yearSel = document.getElementById('yearSelect');
+for (let y = 2024; y <= 2045; y++) {
+  const opt = document.createElement('option');
+  opt.value = y; opt.textContent = y;
+  if (y === currentYear) opt.selected = true;
+  yearSel.appendChild(opt);
+}
+yearSel.addEventListener('change', (e) => {
+  currentYear = Number(e.target.value);
+  refreshAll();
+});
+
+const monthSel = document.getElementById('monthSelect');
+monthSel.value = currentMonth;
+monthSel.addEventListener('change', (e) => {
+  currentMonth = Number(e.target.value);
+  refreshAll();
+});
+
+document.getElementById('prevMonthBtn').addEventListener('click', () => {
+  if (currentMonth === 0) {
+    currentMonth = 11;
+    currentYear--;
+    yearSel.value = currentYear;
+  } else {
+    currentMonth--;
+  }
+  monthSel.value = currentMonth;
+  refreshAll();
+});
+
+document.getElementById('nextMonthBtn').addEventListener('click', () => {
+  if (currentMonth === 11) {
+    currentMonth = 0;
+    currentYear++;
+    yearSel.value = currentYear;
+  } else {
+    currentMonth++;
+  }
+  monthSel.value = currentMonth;
+  refreshAll();
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+// EXPORT CSV COMPATIBILE EXCEL
+document.getElementById('exportCsvBtn').addEventListener('click', () => {
+  const all = getAllYearSummaries(currentYear);
+  let csv = `ANNO DI RIFERIMENTO,${currentYear}
+
+`;
+
+  for (let m = 0; m < 12; m++) {
+    const s = all[m];
+    csv += `MESE: ${MESI[m].toUpperCase()}
+`;
+    csv += `Straord. Maturati,${minToHHMMSS(s.strTot)},Straord. Pagati,${s.paidStrRaw}:00,Lordo Straord. (€),${s.lordoStr.toFixed(2)},Netto Straord. (€),${s.nettoStr.toFixed(2)}
+`;
+    csv += `Turni Reperib.,${s.repCount},Reperib. Pagata Autom.,${minToHHMMSS(s.repTot)},Lordo Reperib. (€),${s.lordoRep.toFixed(2)},Netto Reperib. (€),${s.nettoRep.toFixed(2)}
+`;
+    csv += `Ore scalate dal recupero,${minToHHMMSS(s.scaledMin)},Ore a debito,${minToHHMMSS(s.debtOut)},Giorni licenza ordinaria,${s.leaveOrd},Giorni licenza 937,${s.leave937},Giorni licenza parentale,${s.leavePar},Giorni recupero,${s.recupDays}
+`;
+    csv += `Data,Giorno,Orario Flex?,Reperib.?,Festivo?,Ora Inizio,Ora Fine,Pausa (min),Ore Lavorate,Ore Ordinarie,Straord. Fer. Diu.,Straord. Fer.Not/Fes.D,Straord. Fest. Nott.,Reperib. Fer. Diu.,Reperib. Fer.Not/Fes.D,Reperib. Fest. Nott.,Tipo giornata,Ore scalate dal recupero,Ore rientri
+`;
+
+    const daysInMonth = new Date(currentYear, m + 1, 0).getDate();
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateObj = new Date(currentYear, m, d);
+      const dm = computeDayMetrics(dateObj);
+      csv += [
+        formatDateStr(dateObj),
+        GIORNI_SETT[dateObj.getDay()],
+        dm.cfg.flex ? 'SI' : 'NO',
+        dm.cfg.rep ? 'SI' : '',
+        dm.cfg.hol ? 'SI' : '',
+        dm.cfg.start ? dm.cfg.start + ':00' : '',
+        dm.cfg.end ? dm.cfg.end + ':00' : '',
+        dm.cfg.brk,
+        minToHHMMSS(dm.workedMin),
+        minToHHMMSS(dm.ordMin),
+        minToHHMMSS(dm.strFerDiu),
+        minToHHMMSS(dm.strFerNot),
+        minToHHMMSS(dm.strFesNot),
+        minToHHMMSS(dm.repFerDiu),
+        minToHHMMSS(dm.repFerNot),
+        minToHHMMSS(dm.repFesNot),
+        dayTypeLabel(dm),
+        minToHHMMSS(dm.deficitMin),
+        minToHHMMSS(dm.extraWorked)
+      ].join(',') + '\n';
+    }
+    csv += '\n';
+  }
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Straordinari_Reperibilita_${currentYear}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('resetYearBtn').addEventListener('click', () => {
+  if (confirm(`Vuoi davvero cancellare tutte le modifiche salvate per l'anno ${currentYear}?`)) {
+    localStorage.removeItem(`sr_data_${currentYear}`);
+    refreshAll();
+  }
+});
+
+function setDayView(mode) {
+  dayViewMode = mode;
+  try { localStorage.setItem('sr_view', mode); } catch (e) {}
+  renderDaysList();
+}
+document.getElementById('viewGridBtn').addEventListener('click', () => setDayView('grid'));
+document.getElementById('viewListBtn').addEventListener('click', () => setDayView('list'));
+
+function refreshAll() {
+  renderDaysList();
+  renderSummaryAndAnnual();
+  if (document.getElementById('leaveYearLbl') && typeof fillLeaveForm === 'function') fillLeaveForm();
+}
+
+// IMPOSTAZIONI
+function applyRateLabels() {
+  ['ferDiu','ferNot','fesNot'].forEach(k => {
+    document.querySelectorAll('.r-' + k).forEach(el => el.textContent = fmtRate(RATES[k]));
+  });
+}
+function applyFlexLabels() {
+  const sub = document.getElementById('headerSub');
+  if (sub) sub.textContent = (SETTINGS.name ? SETTINGS.name + ' • ' : '') + 'Calendario Perpetuo';
+  document.title = 'Straordinari & Reperibilità' + (SETTINGS.name ? ' - ' + SETTINGS.name : '');
+  const lab = `${FLEX.start}-${FLEX.end}`;
+  const b = document.getElementById('presetFlexBtn');
+  if (b) b.innerHTML = 'Flex<br>' + lab;
+  const h = document.getElementById('flexHint');
+  if (h) h.textContent = 'Turno ordinario ' + FLEX.start + ' - ' + FLEX.end;
+}
+function fillFlexForm() {
+  document.getElementById('setFlexStart').value = FLEX.start;
+  document.getElementById('setFlexEnd').value = FLEX.end;
+  document.getElementById('setFriStart').value = FLEX.friStart;
+  document.getElementById('setFriEnd').value = FLEX.friEnd;
+  document.querySelectorAll('.flexDay').forEach(c => { c.checked = FLEX.days.includes(Number(c.value)); });
+  ['setFlexFrom', 'setFlexTo'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel.options.length) MESI.forEach((nome, i) => { const o = document.createElement('option'); o.value = i; o.textContent = nome; sel.appendChild(o); });
+  });
+  document.getElementById('setFlexFrom').value = FLEX.from;
+  document.getElementById('setFlexTo').value = FLEX.to;
+}
+function fillPatronForm() {
+  const sel = document.getElementById('setPatronMonth');
+  if (!sel.options.length) MESI.forEach((nome, i) => { const o = document.createElement('option'); o.value = i + 1; o.textContent = nome; sel.appendChild(o); });
+  document.getElementById('setPatronOn').checked = PATRON.on;
+  document.getElementById('setPatronDay').value = PATRON.day;
+  sel.value = PATRON.month;
+}
+function fillLeaveForm() {
+  const lv = (loadStorage(currentYear).leave) || {};
+  document.getElementById('setLeaveOrd').value = (lv.ord === undefined ? '' : lv.ord);
+  document.getElementById('setLeave937').value = (lv.l937 === undefined ? '' : lv.l937);
+  document.getElementById('setLeavePar').value = (lv.par === undefined ? '' : lv.par);
+  document.getElementById('leaveYearLbl').textContent = currentYear;
+}
+function fillOpeningForm() {
+  const ms = document.getElementById('setOpenMonth'), ys = document.getElementById('setOpenYear');
+  if (!ms.options.length) MESI.forEach((nome, i) => { const o = document.createElement('option'); o.value = i; o.textContent = nome; ms.appendChild(o); });
+  if (!ys.options.length) for (let y = 2024; y <= 2045; y++) { const o = document.createElement('option'); o.value = y; o.textContent = y; ys.appendChild(o); }
+  const op = SETTINGS.opening;
+  const now = new Date();
+  document.getElementById('setOpenHours').value = op ? op.hhmm : '';
+  ms.value = op ? op.month : now.getMonth();
+  ys.value = op ? op.year : now.getFullYear();
+}
+function fillSettingsForm() {
+  fillLeaveForm();
+  fillOpeningForm();
+  document.getElementById('setName').value = SETTINGS.name;
+  fillFlexForm();
+  fillPatronForm();
+  document.getElementById('setFerDiu').value = RATES.ferDiu;
+  document.getElementById('setFerNot').value = RATES.ferNot;
+  document.getElementById('setFesNot').value = RATES.fesNot;
+  document.getElementById('setPrev').value = +(RATES.previdenza * 100).toFixed(4);
+  document.getElementById('setIrpef').value = +(RATES.irpef * 100).toFixed(4);
+  document.getElementById('setEmail').value = SETTINGS.email;
+}
+function showSettingsMsg(t, ok) {
+  const el = document.getElementById('settingsMsg');
+  el.textContent = t; el.style.color = ok ? 'var(--success)' : '#b91c1c';
+}
+document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+  const num = id => parseFloat(String(document.getElementById(id).value).replace(',', '.'));
+  const v = { ferDiu: num('setFerDiu'), ferNot: num('setFerNot'), fesNot: num('setFesNot'), prev: num('setPrev'), irpef: num('setIrpef') };
+  if ([v.ferDiu, v.ferNot, v.fesNot].some(x => !isFinite(x) || x < 0) ||
+      [v.prev, v.irpef].some(x => !isFinite(x) || x < 0 || x > 100)) {
+    showSettingsMsg('Valori non validi: controlla tariffe e aliquote.', false); return;
+  }
+  const email = document.getElementById('setEmail').value.trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showSettingsMsg('Indirizzo email non valido.', false); return;
+  }
+  const fStart = document.getElementById('setFlexStart').value;
+  const fEnd = document.getElementById('setFlexEnd').value;
+  const frS = document.getElementById('setFriStart').value;
+  const frE = document.getElementById('setFriEnd').value;
+  if (!/^\d{2}:\d{2}$/.test(fStart) || !/^\d{2}:\d{2}$/.test(fEnd) || !/^\d{2}:\d{2}$/.test(frS) || !/^\d{2}:\d{2}$/.test(frE)) {
+    showSettingsMsg('Orario flessibile non valido: controlla gli orari di inizio e fine.', false); return;
+  }
+  FLEX.start = fStart; FLEX.end = fEnd; FLEX.brk = 30; // pausa fissa 30 min
+  FLEX.friStart = frS; FLEX.friEnd = frE;
+  FLEX.days = Array.from(document.querySelectorAll('.flexDay')).filter(c => c.checked).map(c => Number(c.value));
+  FLEX.from = Number(document.getElementById('setFlexFrom').value);
+  FLEX.to = Number(document.getElementById('setFlexTo').value);
+  const pDay = parseInt(document.getElementById('setPatronDay').value, 10);
+  const pMonth = parseInt(document.getElementById('setPatronMonth').value, 10);
+  const pDim = new Date(2024, pMonth, 0).getDate(); // giorni del mese (anno bisestile)
+  if (!isFinite(pDay) || !isFinite(pMonth) || pDay < 1 || pDay > pDim) {
+    showSettingsMsg('Santo Patrono non valido: controlla giorno e mese.', false); return;
+  }
+  PATRON.on = document.getElementById('setPatronOn').checked; PATRON.day = pDay; PATRON.month = pMonth;
+  RATES.ferDiu = v.ferDiu; RATES.ferNot = v.ferNot; RATES.fesNot = v.fesNot;
+  RATES.previdenza = v.prev / 100; RATES.irpef = v.irpef / 100;
+  const numOr0 = id => parseFloat(String(document.getElementById(id).value).replace(',', '.')) || 0;
+  const lvOrd = numOr0('setLeaveOrd'), lv937 = numOr0('setLeave937'), lvPar = numOr0('setLeavePar');
+  if (lvOrd < 0 || lv937 < 0 || lvPar < 0) { showSettingsMsg('I giorni di licenza non possono essere negativi.', false); return; }
+  const openRaw = document.getElementById('setOpenHours').value.trim().replace(/^−/, '-');
+  if (openRaw !== '' && (!/^-?\d{1,4}:\d{2}$/.test(openRaw) || Number(openRaw.slice(-2)) > 59)) {
+    showSettingsMsg('Straordinari già maturati non validi: scrivi ore e minuti, ad esempio 12:30 oppure -02:30.', false); return;
+  }
+  SETTINGS.opening = openRaw === '' ? null : { hhmm: openRaw, year: Number(document.getElementById('setOpenYear').value), month: Number(document.getElementById('setOpenMonth').value) };
+  const lvStore = loadStorage(currentYear);
+  if (!lvStore.days) lvStore.days = {};
+  lvStore.leave = { ord: lvOrd, l937: lv937, par: lvPar };
+  saveStorage(currentYear, lvStore);
+  SETTINGS.email = email;
+  SETTINGS.name = document.getElementById('setName').value.trim().slice(0, 40);
+  saveSettings(); applyRateLabels(); applyFlexLabels(); refreshAll();
+  showSettingsMsg('Impostazioni salvate.', true);
+});
+document.getElementById('defaultSettingsBtn').addEventListener('click', () => {
+  if (!confirm("Ripristinare tariffe, aliquote, patrono e orario flessibile predefiniti? (l'email resta)")) return;
+  Object.assign(RATES, DEFAULT_RATES);
+  Object.assign(FLEX, DEFAULT_FLEX, { days: DEFAULT_FLEX.days.slice() });
+  Object.assign(PATRON, DEFAULT_PATRON);
+  saveSettings(); fillSettingsForm(); applyRateLabels(); applyFlexLabels(); refreshAll();
+  showSettingsMsg('Valori predefiniti ripristinati.', true);
+});
+
+// REPORT MENSILE
+function buildMonthReport(year, m) {
+  const all = getAllYearSummaries(year);
+  const s = all[m];
+  const rows = [];
+  rows.push(['Report', `${MESI[m]} ${year}`]);
+  rows.push(['Tariffe €/h lorde', fmtRate(RATES.ferDiu), fmtRate(RATES.ferNot), fmtRate(RATES.fesNot)]);
+  rows.push(['Previdenza %', (RATES.previdenza*100).toFixed(2)]);
+  rows.push(['IRPEF %', (RATES.irpef*100).toFixed(2)]);
+  rows.push([]);
+  rows.push(['STRAORDINARI']);
+  rows.push(['Fer. Diurno', minToHHMMSS(s.strFerDiu)]);
+  rows.push(['Fer. Nott / Fest. Diu', minToHHMMSS(s.strFerNot)]);
+  rows.push(['Fest. Notturno', minToHHMMSS(s.strFesNot)]);
+  rows.push(['Totale', minToHHMMSS(s.strTot)]);
+  rows.push(['Pagati', s.paidStrRaw + ':00']);
+  rows.push(['Ore scalate (ore in meno / recuperi)', minToHHMMSS(s.scaledMin)]);
+  rows.push(['Ore a debito', minToHHMMSS(s.debtOut)]);
+  rows.push(['Residuo', minToHHMMSS(s.strResiduo)]);
+  rows.push(['Lordo (€)', s.lordoStr.toFixed(2)]);
+  rows.push(['Netto (€)', s.nettoStr.toFixed(2)]);
+  rows.push([]);
+  rows.push(['LICENZE E RECUPERI']);
+  rows.push(['Giorni di recupero nel mese', s.recupDays]);
+  rows.push(['Licenza ordinaria: usati nel mese', s.leaveOrd, 'residuo', fmtDays(s.leaveOrdRem), 'su', fmtDays(s.leaveOrdAllot)]);
+  rows.push(['Licenza parentale: usati nel mese', s.leavePar, 'totale anno', s.leaveParUsed, 'giorni previsti', fmtDays(s.leaveParAllot)]);
+  rows.push(['Licenza 937: usati nel mese', s.leave937, 'residuo', fmtDays(s.leave937Rem), 'su', fmtDays(s.leave937Allot)]);
+  rows.push([]);
+  rows.push(['REPERIBILITA']);
+  rows.push(['Turni', s.repCount]);
+  rows.push(['Fer. Diurno', minToHHMMSS(s.repFerDiu)]);
+  rows.push(['Fer. Nott / Fest. Diu', minToHHMMSS(s.repFerNot)]);
+  rows.push(['Fest. Notturno', minToHHMMSS(s.repFesNot)]);
+  rows.push(['Totale', minToHHMMSS(s.repTot)]);
+  rows.push(['Lordo (€)', s.lordoRep.toFixed(2)]);
+  rows.push(['Netto (€)', s.nettoRep.toFixed(2)]);
+  rows.push([]);
+  rows.push(['TOTALE LORDO (€)', s.totLordo.toFixed(2)]);
+  rows.push(['TOTALE NETTO (€)', s.totNetto.toFixed(2)]);
+  rows.push([]);
+  rows.push(['Data','Giorno','Flex','Reperib.','Festivo','Inizio','Fine','Pausa','Lavorate','Str. Fer.Diu','Str. Fer.Not/Fes.D','Str. Fes.Not','Rep. Fer.Diu','Rep. Fer.Not/Fes.D','Rep. Fes.Not','Tipo giornata','Ore scalate dal recupero','Ore rientri']);
+  const dim = new Date(year, m + 1, 0).getDate();
+  for (let d = 1; d <= dim; d++) {
+    const dt = new Date(year, m, d);
+    const dm = computeDayMetrics(dt);
+    rows.push([formatDateStr(dt), GIORNI_SETT[dt.getDay()], dm.cfg.flex?'SI':'NO', dm.cfg.rep?'SI':'', dm.cfg.hol?'SI':'',
+      dm.cfg.start||'', dm.cfg.end||'', dm.cfg.brk, minToHHMM(dm.workedMin),
+      minToHHMM(dm.strFerDiu), minToHHMM(dm.strFerNot), minToHHMM(dm.strFesNot),
+      minToHHMM(dm.repFerDiu), minToHHMM(dm.repFerNot), minToHHMM(dm.repFesNot),
+      dayTypeLabel(dm), minToHHMM(dm.deficitMin), minToHHMM(dm.extraWorked)]);
+  }
+  const csv = rows.map(r => r.join(';')).join('\r\n');
+  const dayLines = [];
+  for (let d = 1; d <= dim; d++) {
+    const dt = new Date(year, m, d);
+    const dm = computeDayMetrics(dt);
+    if (dm.strTot > 0 || dm.repTot > 0 || dm.deficitMin > 0 || dm.extraWorked > 0 || dm.dayType !== 'work') {
+      dayLines.push(`${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')} ${GIORNI_SETT[dt.getDay()].slice(0,3)}: ` +
+        (dm.dayType !== 'work' ? `${dayTypeLabel(dm)} ` : '') +
+        (dm.strTot > 0 ? `Str ${minToHHMM(dm.strTot)} ` : '') + (dm.extraWorked > 0 ? `(di cui rientri ${minToHHMM(dm.extraWorked)}) ` : '') + (dm.deficitMin > 0 ? `Scalate -${minToHHMM(dm.deficitMin)} ` : '') + (dm.repTot > 0 ? `Rep ${minToHHMM(dm.repTot)}` : ''));
+    }
+  }
+  const body =
+`Report ${MESI[m]} ${year}
+
+STRAORDINARI
+Maturati: ${minToHHMM(s.strTot)} - Scalati (ore in meno/recuperi): ${minToHHMM(s.scaledMin)}${s.debtOut > 0 ? ' - A debito: ' + minToHHMM(s.debtOut) : ''}
+Pagati ${s.paidStrRaw}, residuo recupero ${minToHHMM(s.strResiduo)}
+Compenso sulle ore pagate - Lordo: ${fmtEuro(s.lordoStr)} - Netto: ${fmtEuro(s.nettoStr)}
+
+LICENZE E RECUPERI
+Giorni di recupero: ${s.recupDays}
+Licenza ordinaria: usati ${s.leaveOrd}, residuo ${fmtDays(s.leaveOrdRem)} su ${fmtDays(s.leaveOrdAllot)}
+Licenza parentale: usati ${s.leavePar}, totale anno ${s.leaveParUsed}${s.leaveParAllot > 0 ? ', residuo ' + fmtDays(s.leaveParRem) + ' su ' + fmtDays(s.leaveParAllot) : ''}
+Licenza 937: usati ${s.leave937}, residuo ${fmtDays(s.leave937Rem)} su ${fmtDays(s.leave937Allot)}
+
+REPERIBILITA
+Turni: ${s.repCount} - Totale: ${minToHHMM(s.repTot)}
+Lordo: ${fmtEuro(s.lordoRep)} - Netto: ${fmtEuro(s.nettoRep)}
+
+TOTALE
+Lordo: ${fmtEuro(s.totLordo)} - Netto: ${fmtEuro(s.totNetto)}
+
+Ore di recupero residue: ${minToHHMM(s.strResiduo)}
+
+DETTAGLIO GIORNI
+${dayLines.join('\n') || '(nessun straordinario o reperibilità)'}`;
+  return { csv, body, subject: `Report straordinari e reperibilità - ${MESI[m]} ${year}`, filename: `Report_${year}_${String(m+1).padStart(2,'0')}_${MESI[m]}.csv` };
+}
+
+function reportNeedsEmail() {
+  if (!SETTINGS.email) {
+    alert("Imposta prima l'indirizzo email in Impostazioni.");
+    document.querySelector('.tab[data-tab="settingsView"]').click();
+    return true;
+  }
+  return false;
+}
+function downloadReportCsv(r) {
+  const blob = new Blob(['﻿' + r.csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = r.filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// Invio con destinatario precompilato (bozza email) + CSV scaricato da allegare
+document.getElementById('sendReportBtn').addEventListener('click', () => {
+  if (reportNeedsEmail()) return;
+  const r = buildMonthReport(currentYear, currentMonth);
+  downloadReportCsv(r);
+  const body = r.body + '\n\n(Allega il file ' + r.filename + ' appena scaricato)';
+  setTimeout(() => {
+    window.location.href = `mailto:${SETTINGS.email}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(body)}`;
+  }, 700);
+});
+
+// Condivisione con CSV già allegato (il destinatario va scelto a mano nel menu)
+document.getElementById('shareReportBtn').addEventListener('click', async () => {
+  const r = buildMonthReport(currentYear, currentMonth);
+  const file = new File(['﻿' + r.csv], r.filename, { type: 'text/csv' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: r.subject, text: r.body });
+    } catch (e) {}
+  } else {
+    alert('Condivisione con allegato non supportata: uso il download del CSV.');
+    downloadReportCsv(r);
+  }
+});
+
+// BACKUP DATI (esporta / importa tra dispositivi)
+const BACKUP_KEY_OK = k => /^sr_data_\d{4}$/.test(k) || k === 'sr_settings';
+function buildBackup() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (BACKUP_KEY_OK(k)) {
+      try { data[k] = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+    }
+  }
+  return { app: 'straordinari-reperibilita', version: 1, exported: new Date().toISOString(), data };
+}
+function applyBackup(obj) {
+  if (!obj || obj.app !== 'straordinari-reperibilita' || !obj.data || typeof obj.data !== 'object') {
+    throw new Error('File di backup non valido');
+  }
+  let n = 0;
+  Object.keys(obj.data).forEach(k => {
+    if (!BACKUP_KEY_OK(k)) return;
+    const v = obj.data[k];
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return;
+    if (k !== 'sr_settings') {
+      if (!v.days || typeof v.days !== 'object') v.days = {};
+      if (!v.paidStr || typeof v.paidStr !== 'object') v.paidStr = {};
+    }
+    localStorage.setItem(k, JSON.stringify(v));
+    n++;
+  });
+  return n;
+}
+function showBackupMsg(t, ok) {
+  const el = document.getElementById('backupMsg');
+  el.textContent = t; el.style.color = ok ? 'var(--success)' : '#b91c1c';
+}
+document.getElementById('backupExportBtn').addEventListener('click', () => {
+  const b = buildBackup();
+  const n = Object.keys(b.data).length;
+  if (!n) { showBackupMsg('Non ci sono ancora dati da esportare.', false); return; }
+  const blob = new Blob([JSON.stringify(b)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Backup_Straordinari_${formatDateStr(new Date())}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  showBackupMsg(`Backup creato (${n} elementi). Invialo all'altro dispositivo e importalo da lì.`, true);
+});
+document.getElementById('backupImportBtn').addEventListener('click', () => {
+  document.getElementById('backupFile').click();
+});
+document.getElementById('backupFile').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const obj = JSON.parse(reader.result);
+      if (!confirm('Importare il backup? I dati degli stessi anni e le impostazioni presenti su questo dispositivo verranno sostituiti.')) return;
+      const n = applyBackup(obj);
+      loadSettings(); fillSettingsForm(); applyRateLabels(); applyFlexLabels(); refreshAll();
+      showBackupMsg(`Backup importato (${n} elementi).`, true);
+    } catch (err) {
+      showBackupMsg('Importazione non riuscita: ' + (err && err.message ? err.message : 'file non valido') + '.', false);
+    }
+  };
+  reader.readAsText(f);
+});
+
+fillSettingsForm();
+applyRateLabels();
+applyFlexLabels();
+refreshAll();
+</script>
+</body>
+</html>

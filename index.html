@@ -1289,7 +1289,9 @@ function getAllYearSummaries(year, depth = 0) {
   let aOrd = Number(allot.ord) || 0;
   let a937 = Number(allot.l937) || 0;
   let aPar = Number(allot.par) || 0;
-  if (allot.carryPrev && depth < 6) {
+  const prevAl = (loadStorage(year - 1).leave) || {};
+  const prevHas = (Number(prevAl.ord) || 0) > 0 || (Number(prevAl.l937) || 0) > 0 || (Number(prevAl.par) || 0) > 0;
+  if (allot.carryPrev !== false && prevHas && depth < 6) {
     const pr = getAllYearSummaries(year - 1, depth + 1)[11];
     if (pr.leaveOrdAllot > 0) aOrd += pr.leaveOrdRem;
     if (pr.leave937Allot > 0) a937 += pr.leave937Rem;
@@ -1812,7 +1814,12 @@ function fillLeaveForm() {
   document.getElementById('leaveYearLbl').textContent = currentYear;
   const note = document.getElementById('leaveCarryNote');
   if (note) {
-    note.textContent = lv.carryPrev ? 'Per questo anno il residuo del ' + (currentYear - 1) + ' si somma in automatico: qui scrivi solo i giorni nuovi.' : '';
+    const pl = (loadStorage(currentYear - 1).leave) || {};
+    const has = (Number(pl.ord) || 0) > 0 || (Number(pl.l937) || 0) > 0 || (Number(pl.par) || 0) > 0;
+    if (has && lv.carryPrev !== false) {
+      const pr = getAllYearSummaries(currentYear - 1)[11];
+      note.textContent = 'Il residuo del ' + (currentYear - 1) + ' si somma in automatico (ordinaria ' + nyFmt(pr.leaveOrdAllot > 0 ? pr.leaveOrdRem : 0) + ', 937 ' + nyFmt(pr.leave937Allot > 0 ? pr.leave937Rem : 0) + ', parentale ' + nyFmt(pr.leaveParAllot > 0 ? pr.leaveParRem : 0) + ' giorni): qui scrivi solo i giorni nuovi.';
+    } else note.textContent = '';
   }
 }
 function fillOpeningForm() {

@@ -262,7 +262,10 @@
       <h1>Straordinari & Reperibilità</h1>
       <p id="headerSub">Calendario Perpetuo</p>
     </div>
-    <select id="yearSelect" class="year-select"></select>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button id="syncBtn" hidden title="Sincronizzazione" style="background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:15px;cursor:pointer;">&#8635;</button>
+      <select id="yearSelect" class="year-select"></select>
+    </div>
   </div>
   <div class="month-nav">
     <button id="prevMonthBtn">&#9664;</button>
@@ -507,6 +510,26 @@
       <div class="form-group"><label>Indirizzo email destinatario</label><input type="email" id="setEmail" placeholder="nome@esempio.it" inputmode="email" autocomplete="email"></div>
       <p class="hint">Il report si genera dal pulsante nella scheda "Annuale & Export" (mese selezionato in alto).</p>
     </div>
+    <div class="summary-box">
+      <h2>Sincronizzazione telefono / PC</h2>
+      <p class="hint" style="margin-top:0">I dati vengono tenuti in un archivio <b>privato</b> su GitHub e allineati da soli ogni volta che apri l'app o salvi qualcosa. Va attivata su ogni dispositivo.</p>
+      <div class="form-group"><label>Archivio dati (es. tabbino/straordinari-dati)</label><input type="text" id="syncRepo" placeholder="utente/nome-archivio" autocapitalize="none" autocomplete="off"></div>
+      <div class="form-group"><label>Token di accesso</label><input type="password" id="syncToken" placeholder="github_pat_..." autocomplete="off"></div>
+      <button class="btn-action btn-export" id="syncSaveBtn">Attiva e sincronizza ora</button>
+      <button class="btn-action btn-danger" id="syncOffBtn">Disattiva su questo dispositivo</button>
+      <div id="syncMsg" class="hint"></div>
+      <details style="margin-top:10px">
+        <summary style="font-size:13px;font-weight:600;cursor:pointer">Come si configura (una volta sola)</summary>
+        <ol class="hint" style="padding-left:18px;line-height:1.5">
+          <li>Su GitHub: <b>+</b> in alto &rarr; <b>New repository</b>. Nome: <b>straordinari-dati</b>. Scegli <b>Private</b> e spunta <b>Add a README file</b>. Create repository.</li>
+          <li>Foto profilo &rarr; <b>Settings</b> &rarr; in fondo <b>Developer settings</b> &rarr; <b>Personal access tokens</b> &rarr; <b>Fine-grained tokens</b> &rarr; <b>Generate new token</b>.</li>
+          <li>Nome a piacere, scadenza lunga (es. 1 anno). <b>Repository access</b>: <i>Only select repositories</i> &rarr; scegli <b>straordinari-dati</b>. <b>Permissions</b> &rarr; <i>Repository permissions</i> &rarr; <b>Contents: Read and write</b>. Generate token e copialo subito.</li>
+          <li>Qui sopra scrivi <b>tuoutente/straordinari-dati</b>, incolla il token e premi <b>Attiva</b>.</li>
+          <li>Sull'altro dispositivo ripeti solo il punto 4 (stesso archivio, stesso token).</li>
+        </ol>
+        <p class="hint">Il token resta solo su questo dispositivo e non finisce nei backup. Se non si apre l'app per giorni, alla riapertura i due dispositivi si uniscono: per ogni giorno vince la modifica più recente.</p>
+      </details>
+    </div>
     <button class="btn-action btn-export" id="saveSettingsBtn">Salva impostazioni</button>
     <button class="btn-action btn-danger" id="defaultSettingsBtn">Ripristina valori predefiniti</button>
     <div id="settingsMsg" class="hint" style="text-align:center;"></div>
@@ -652,8 +675,10 @@ function saveSettings() {
     ferDiu: RATES.ferDiu, ferNot: RATES.ferNot, fesNot: RATES.fesNot,
     previdenza: RATES.previdenza, irpef: RATES.irpef, email: SETTINGS.email, name: SETTINGS.name, opening: SETTINGS.opening,
     patron: { on: PATRON.on, day: PATRON.day, month: PATRON.month },
-    flex: { start: FLEX.start, end: FLEX.end, brk: FLEX.brk, friStart: FLEX.friStart, friEnd: FLEX.friEnd, days: FLEX.days, from: FLEX.from, to: FLEX.to }
+    flex: { start: FLEX.start, end: FLEX.end, brk: FLEX.brk, friStart: FLEX.friStart, friEnd: FLEX.friEnd, days: FLEX.days, from: FLEX.from, to: FLEX.to },
+    _ts: Date.now()
   }));
+  if (typeof scheduleSync === 'function') scheduleSync();
 }
 loadSettings();
 
@@ -783,8 +808,31 @@ function loadStorage(year) {
   return raw ? JSON.parse(raw) : { days: {}, paidStr: {} };
 }
 
+function stampStore(old, nw) {
+  const ts = Date.now();
+  old = old || {};
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const diffMap = (oMap, nMap, tsMap) => {
+    const out = Object.assign({}, tsMap || {});
+    new Set([...Object.keys(oMap || {}), ...Object.keys(nMap || {})]).forEach(k => {
+      if (!same((oMap || {})[k], (nMap || {})[k])) out[k] = ts;
+    });
+    return out;
+  };
+  nw.dts = diffMap(old.days, nw.days, old.dts);
+  nw.pts = diffMap(old.paidStr, nw.paidStr, old.pts);
+  const SPECIAL = ['days', 'paidStr', 'dts', 'pts', 'ots'];
+  const oo = {}, nn = {};
+  Object.keys(old).forEach(k => { if (!SPECIAL.includes(k)) oo[k] = old[k]; });
+  Object.keys(nw).forEach(k => { if (!SPECIAL.includes(k)) nn[k] = nw[k]; });
+  nw.ots = diffMap(oo, nn, old.ots);
+}
 function saveStorage(year, data) {
+  let old = {};
+  try { old = JSON.parse(localStorage.getItem(`sr_data_${year}`) || '{}') || {}; } catch (e) {}
+  stampStore(old, data);
   localStorage.setItem(`sr_data_${year}`, JSON.stringify(data));
+  if (typeof scheduleSync === 'function') scheduleSync();
 }
 
 function getDayData(dateObj) {
@@ -1677,7 +1725,7 @@ document.getElementById('exportCsvBtn').addEventListener('click', () => {
 
 document.getElementById('resetYearBtn').addEventListener('click', () => {
   if (confirm(`Vuoi davvero cancellare tutte le modifiche salvate per l'anno ${currentYear}?`)) {
-    localStorage.removeItem(`sr_data_${currentYear}`);
+    saveStorage(currentYear, { days: {}, paidStr: {} });
     refreshAll();
   }
 });
@@ -2024,10 +2072,176 @@ document.getElementById('backupFile').addEventListener('change', (e) => {
   reader.readAsText(f);
 });
 
+// SINCRONIZZAZIONE (archivio privato GitHub, API Contents)
+const SYNC_KEY = 'sr_sync';
+const SYNC_FILE = 'data.json';
+function getSyncCfg() {
+  try { const c = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); return (c && c.repo && c.token) ? c : null; } catch (e) { return null; }
+}
+function canon(v) {
+  if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}';
+  return JSON.stringify(v);
+}
+function mergeMap(lv, rv, lt, rt) {
+  lv = lv || {}; rv = rv || {}; lt = lt || {}; rt = rt || {};
+  const vals = {}, ts = {};
+  new Set([...Object.keys(lv), ...Object.keys(rv), ...Object.keys(lt), ...Object.keys(rt)]).forEach(k => {
+    const a = lt[k] || 0, b = rt[k] || 0;
+    let useR;
+    if (b > a) useR = true; else if (a > b) useR = false; else useR = !(k in lv);
+    const v = useR ? rv[k] : lv[k];
+    if (v !== undefined) vals[k] = v;
+    if (a || b) ts[k] = Math.max(a, b);
+  });
+  return { vals, ts };
+}
+function mergeYear(l, r) {
+  l = l || {}; r = r || {};
+  const d = mergeMap(l.days, r.days, l.dts, r.dts);
+  const p = mergeMap(l.paidStr, r.paidStr, l.pts, r.pts);
+  const SPECIAL = ['days', 'paidStr', 'dts', 'pts', 'ots'];
+  const pick = o => { const x = {}; Object.keys(o).forEach(k => { if (!SPECIAL.includes(k)) x[k] = o[k]; }); return x; };
+  const o = mergeMap(pick(l), pick(r), l.ots, r.ots);
+  return Object.assign({}, o.vals, { days: d.vals, paidStr: p.vals, dts: d.ts, pts: p.ts, ots: o.ts });
+}
+function mergeSettings(l, r) {
+  if (!l) return r; if (!r) return l;
+  return ((r._ts || 0) > (l._ts || 0)) ? r : l;
+}
+function b64enc(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = ''; for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  return btoa(bin);
+}
+function b64dec(b64) {
+  const bin = atob(b64.replace(/\s/g, ''));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+function ghFetch(cfg, path, opt) {
+  opt = opt || {};
+  return fetch('https://api.github.com/repos/' + cfg.repo + path, Object.assign({ cache: 'no-store' }, opt, {
+    headers: Object.assign({ 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' }, opt.headers || {})
+  }));
+}
+function showSyncMsg(t, ok) {
+  const el = document.getElementById('syncMsg');
+  if (el) { el.textContent = t; el.style.color = ok ? 'var(--success)' : '#b91c1c'; }
+}
+function setSyncBtn(state) {
+  const b = document.getElementById('syncBtn');
+  if (!b) return;
+  b.hidden = !getSyncCfg();
+  b.textContent = state === 'busy' ? '…' : (state === 'err' ? '⚠' : '↻');
+}
+let syncBusy = false, syncTimer = null;
+function scheduleSync() {
+  if (!getSyncCfg()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncNow(false), 2500);
+}
+function syncErrText(e) {
+  if (e && e.http === 401) return 'Token non valido o scaduto: creane uno nuovo.';
+  if (e && e.http === 403) return 'Il token non ha i permessi (serve Contents: Read and write).';
+  if (e && e.http === 404) return 'Archivio non trovato: controlla il nome e che il token abbia accesso a quell\'archivio.';
+  if (e && e.http) return 'Errore GitHub ' + e.http + '.';
+  return 'Nessuna connessione: i dati restano su questo dispositivo e si allineano appena possibile.';
+}
+async function syncNow(manual) {
+  const cfg = getSyncCfg();
+  if (!cfg) { setSyncBtn(); return false; }
+  if (syncBusy) return false;
+  syncBusy = true; setSyncBtn('busy');
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let remoteData = {}, sha = null;
+      const r = await ghFetch(cfg, '/contents/' + SYNC_FILE);
+      if (r.status === 200) {
+        const j = await r.json();
+        sha = j.sha;
+        const obj = JSON.parse(b64dec(j.content));
+        if (obj && obj.app === 'straordinari-reperibilita' && obj.data) remoteData = obj.data;
+      } else if (r.status !== 404) {
+        throw { http: r.status };
+      }
+      const local = buildBackup().data;
+      const merged = {};
+      new Set([...Object.keys(local), ...Object.keys(remoteData)]).forEach(k => {
+        merged[k] = (k === 'sr_settings') ? mergeSettings(local[k], remoteData[k]) : mergeYear(local[k], remoteData[k]);
+      });
+      let changedLocal = false, settingsChanged = false;
+      Object.keys(merged).forEach(k => {
+        if (canon(merged[k]) !== canon(local[k])) {
+          localStorage.setItem(k, JSON.stringify(merged[k]));
+          changedLocal = true; if (k === 'sr_settings') settingsChanged = true;
+        }
+      });
+      let pushed = false;
+      if (canon(merged) !== canon(remoteData)) {
+        const body = { message: 'sync ' + new Date().toISOString(), content: b64enc(JSON.stringify({ app: 'straordinari-reperibilita', version: 2, exported: new Date().toISOString(), data: merged })) };
+        if (sha) body.sha = sha;
+        const w = await ghFetch(cfg, '/contents/' + SYNC_FILE, { method: 'PUT', body: JSON.stringify(body) });
+        if (w.status === 409 || w.status === 422) continue; // qualcuno ha scritto nel frattempo: riprova
+        if (w.status !== 200 && w.status !== 201) throw { http: w.status };
+        pushed = true;
+      }
+      if (changedLocal) {
+        if (settingsChanged) { loadSettings(); fillSettingsForm(); applyRateLabels(); applyFlexLabels(); }
+        refreshAll();
+      }
+      const hh = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      showSyncMsg('Sincronizzato alle ' + hh + (changedLocal ? ' (ricevuti dati dall\'altro dispositivo)' : '') + (pushed ? ' (inviati)' : ''), true);
+      setSyncBtn('ok');
+      return true;
+    }
+    throw { http: 409 };
+  } catch (e) {
+    showSyncMsg(syncErrText(e), false);
+    setSyncBtn('err');
+    return false;
+  } finally {
+    syncBusy = false;
+  }
+}
+function fillSyncForm() {
+  const c = getSyncCfg();
+  document.getElementById('syncRepo').value = c ? c.repo : '';
+  document.getElementById('syncToken').value = c ? c.token : '';
+  setSyncBtn();
+}
+document.getElementById('syncSaveBtn').addEventListener('click', async () => {
+  let repo = document.getElementById('syncRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  const token = document.getElementById('syncToken').value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { showSyncMsg('Scrivi l\'archivio nel formato utente/nome e incolla il token.', false); return; }
+  const cfg = { repo, token };
+  showSyncMsg('Controllo accesso...', true);
+  try {
+    const r = await ghFetch(cfg, '');
+    if (r.status !== 200) throw { http: r.status };
+    const info = await r.json();
+    if (!info.private) { showSyncMsg('Questo archivio è PUBBLICO: chiunque potrebbe leggere i tuoi dati. Creane uno Privato.', false); return; }
+  } catch (e) { showSyncMsg(syncErrText(e), false); return; }
+  localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+  setSyncBtn();
+  await syncNow(true);
+});
+document.getElementById('syncOffBtn').addEventListener('click', () => {
+  localStorage.removeItem(SYNC_KEY);
+  document.getElementById('syncToken').value = '';
+  setSyncBtn();
+  showSyncMsg('Sincronizzazione disattivata su questo dispositivo (i dati restano qui e sull\'archivio).', true);
+});
+document.getElementById('syncBtn').addEventListener('click', () => syncNow(true));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(false); });
+window.addEventListener('online', () => syncNow(false));
+setInterval(() => { if (document.visibilityState === 'visible') syncNow(false); }, 60000);
+
 fillSettingsForm();
+fillSyncForm();
 applyRateLabels();
 applyFlexLabels();
 refreshAll();
+syncNow(false);
 </script>
 </body>
 </html>

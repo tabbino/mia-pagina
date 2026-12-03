@@ -515,6 +515,8 @@
       <p class="hint" style="margin-top:0">I dati vengono tenuti in un archivio <b>privato</b> su GitHub e allineati da soli ogni volta che apri l'app o salvi qualcosa. Va attivata su ogni dispositivo.</p>
       <div class="form-group"><label>Archivio dati (es. tabbino/straordinari-dati)</label><input type="text" id="syncRepo" placeholder="utente/nome-archivio" autocapitalize="none" autocomplete="off"></div>
       <div class="form-group"><label>Token di accesso</label><input type="password" id="syncToken" placeholder="github_pat_..." autocomplete="off"></div>
+      <div class="form-group"><label>Password di cifratura (consigliata)</label><input type="password" id="syncPw" placeholder="scegline una e ricordala" autocomplete="off"></div>
+      <p class="hint" style="margin-top:0">Con la password i dati sono cifrati prima di essere inviati: su GitHub nessuno li può leggere, nemmeno GitHub. Usa la <b>stessa password</b> su tutti i dispositivi. <b>Se la dimentichi i dati sull'archivio non si recuperano</b> (restano comunque su ogni dispositivo).</p>
       <button class="btn-action btn-export" id="syncSaveBtn">Attiva e sincronizza ora</button>
       <button class="btn-action btn-danger" id="syncOffBtn">Disattiva su questo dispositivo</button>
       <div id="syncMsg" class="hint"></div>
@@ -527,7 +529,7 @@
           <li>Qui sopra scrivi <b>tuoutente/straordinari-dati</b>, incolla il token e premi <b>Attiva</b>.</li>
           <li>Sull'altro dispositivo ripeti solo il punto 4 (stesso archivio, stesso token).</li>
         </ol>
-        <p class="hint">Il token resta solo su questo dispositivo e non finisce nei backup. Se non si apre l'app per giorni, alla riapertura i due dispositivi si uniscono: per ogni giorno vince la modifica più recente.</p>
+        <p class="hint">Token e password restano solo su questo dispositivo e non finiscono nei backup. Per cambiare la password: elimina il file data.json dall'archivio, poi attiva di nuovo la sincronizzazione sul dispositivo che ha i dati più completi. Se non si apre l'app per giorni, alla riapertura i due dispositivi si uniscono: per ogni giorno vince la modifica più recente.</p>
       </details>
     </div>
     <button class="btn-action btn-export" id="saveSettingsBtn">Salva impostazioni</button>
@@ -2118,6 +2120,32 @@ function b64dec(b64) {
   const bin = atob(b64.replace(/\s/g, ''));
   return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
 }
+let keyCache = { pw: null, salt: null, key: null };
+async function deriveKey(pw, saltB64) {
+  if (keyCache.pw === pw && keyCache.salt === saltB64) return keyCache.key;
+  const salt = Uint8Array.from(atob(saltB64), c => c.charCodeAt(0));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  keyCache = { pw, salt: saltB64, key };
+  return key;
+}
+function u8ToB64(u8) { let b = ''; for (let i = 0; i < u8.length; i += 8192) b += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(b); }
+async function encryptData(data, pw) {
+  let saltB64 = (keyCache.pw === pw && keyCache.salt) ? keyCache.salt : u8ToB64(crypto.getRandomValues(new Uint8Array(16)));
+  const key = await deriveKey(pw, saltB64);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(data))));
+  return { app: 'straordinari-reperibilita', version: 3, enc: true, salt: saltB64, iv: u8ToB64(iv), ct: u8ToB64(ct) };
+}
+async function decryptData(obj, pw) {
+  try {
+    const key = await deriveKey(pw, obj.salt);
+    const iv = Uint8Array.from(atob(obj.iv), c => c.charCodeAt(0));
+    const ct = Uint8Array.from(atob(obj.ct), c => c.charCodeAt(0));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch (e) { throw { pw: 'wrong' }; }
+}
 function ghFetch(cfg, path, opt) {
   opt = opt || {};
   return fetch('https://api.github.com/repos/' + cfg.repo + path, Object.assign({ cache: 'no-store' }, opt, {
@@ -2141,6 +2169,8 @@ function scheduleSync() {
   syncTimer = setTimeout(() => syncNow(false), 2500);
 }
 function syncErrText(e) {
+  if (e && e.pw === 'need') return 'L\'archivio è cifrato: inserisci la password di cifratura.';
+  if (e && e.pw === 'wrong') return 'Password di cifratura errata (o file danneggiato). Nessun dato è stato modificato.';
   if (e && e.http === 401) return 'Token non valido o scaduto: creane uno nuovo.';
   if (e && e.http === 403) return 'Il token non ha i permessi (serve Contents: Read and write).';
   if (e && e.http === 404) return 'Archivio non trovato: controlla il nome e che il token abbia accesso a quell\'archivio.';
@@ -2154,13 +2184,16 @@ async function syncNow(manual) {
   syncBusy = true; setSyncBtn('busy');
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
-      let remoteData = {}, sha = null;
+      let remoteData = {}, sha = null, remoteEnc = false;
       const r = await ghFetch(cfg, '/contents/' + SYNC_FILE);
       if (r.status === 200) {
         const j = await r.json();
         sha = j.sha;
         const obj = JSON.parse(b64dec(j.content));
-        if (obj && obj.app === 'straordinari-reperibilita' && obj.data) remoteData = obj.data;
+        if (obj && obj.app === 'straordinari-reperibilita' && obj.enc) {
+          if (!cfg.pw) throw { pw: 'need' };
+          remoteData = await decryptData(obj, cfg.pw); remoteEnc = true;
+        } else if (obj && obj.app === 'straordinari-reperibilita' && obj.data) remoteData = obj.data;
       } else if (r.status !== 404) {
         throw { http: r.status };
       }
@@ -2177,8 +2210,9 @@ async function syncNow(manual) {
         }
       });
       let pushed = false;
-      if (canon(merged) !== canon(remoteData)) {
-        const body = { message: 'sync ' + new Date().toISOString(), content: b64enc(JSON.stringify({ app: 'straordinari-reperibilita', version: 2, exported: new Date().toISOString(), data: merged })) };
+      if (canon(merged) !== canon(remoteData) || (cfg.pw && !remoteEnc && sha)) {
+        const payload = cfg.pw ? await encryptData(merged, cfg.pw) : { app: 'straordinari-reperibilita', version: 2, exported: new Date().toISOString(), data: merged };
+        const body = { message: 'sync ' + new Date().toISOString(), content: b64enc(JSON.stringify(payload)) };
         if (sha) body.sha = sha;
         const w = await ghFetch(cfg, '/contents/' + SYNC_FILE, { method: 'PUT', body: JSON.stringify(body) });
         if (w.status === 409 || w.status === 422) continue; // qualcuno ha scritto nel frattempo: riprova
@@ -2207,13 +2241,14 @@ function fillSyncForm() {
   const c = getSyncCfg();
   document.getElementById('syncRepo').value = c ? c.repo : '';
   document.getElementById('syncToken').value = c ? c.token : '';
+  document.getElementById('syncPw').value = c ? (c.pw || '') : '';
   setSyncBtn();
 }
 document.getElementById('syncSaveBtn').addEventListener('click', async () => {
   let repo = document.getElementById('syncRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
   const token = document.getElementById('syncToken').value.trim();
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { showSyncMsg('Scrivi l\'archivio nel formato utente/nome e incolla il token.', false); return; }
-  const cfg = { repo, token };
+  const cfg = { repo, token, pw: document.getElementById('syncPw').value };
   showSyncMsg('Controllo accesso...', true);
   try {
     const r = await ghFetch(cfg, '');
@@ -2228,6 +2263,7 @@ document.getElementById('syncSaveBtn').addEventListener('click', async () => {
 document.getElementById('syncOffBtn').addEventListener('click', () => {
   localStorage.removeItem(SYNC_KEY);
   document.getElementById('syncToken').value = '';
+  document.getElementById('syncPw').value = '';
   setSyncBtn();
   showSyncMsg('Sincronizzazione disattivata su questo dispositivo (i dati restano qui e sull\'archivio).', true);
 });

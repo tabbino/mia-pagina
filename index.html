@@ -1286,6 +1286,7 @@ function autoCarry(year, depth = 0) {
 function getAllYearSummaries(year, depth = 0) {
   const list = [];
   const allot = (loadStorage(year).leave) || {};
+  let cOrd = 0, c937 = 0, cPar = 0;
   let aOrd = Number(allot.ord) || 0;
   let a937 = Number(allot.l937) || 0;
   let aPar = Number(allot.par) || 0;
@@ -1293,9 +1294,9 @@ function getAllYearSummaries(year, depth = 0) {
   const prevHas = (Number(prevAl.ord) || 0) > 0 || (Number(prevAl.l937) || 0) > 0 || (Number(prevAl.par) || 0) > 0;
   if (allot.carryPrev !== false && prevHas && depth < 6) {
     const pr = getAllYearSummaries(year - 1, depth + 1)[11];
-    if (pr.leaveOrdAllot > 0) aOrd += pr.leaveOrdRem;
-    if (pr.leave937Allot > 0) a937 += pr.leave937Rem;
-    if (pr.leaveParAllot > 0) aPar += pr.leaveParRem;
+    if (pr.leaveOrdAllot > 0) { cOrd = pr.leaveOrdRem; aOrd += cOrd; }
+    if (pr.leave937Allot > 0) { c937 = pr.leave937Rem; a937 += c937; }
+    if (pr.leaveParAllot > 0) { cPar = pr.leaveParRem; aPar += cPar; }
   }
   const op = openingBalance();
   let carry = autoCarry(year, depth) || { d: 0, n: 0, f: 0, debt: 0 };
@@ -1307,6 +1308,7 @@ function getAllYearSummaries(year, depth = 0) {
     used937 += s.leave937;
     usedPar += s.leavePar;
     s.leaveOrdAllot = aOrd; s.leave937Allot = a937; s.leaveParAllot = aPar;
+    s.leaveOrdCarry = cOrd; s.leave937Carry = c937; s.leaveParCarry = cPar;
     s.leaveOrdUsed = usedOrd; s.leave937Used = used937; s.leaveParUsed = usedPar;
     s.leaveOrdRem = aOrd - usedOrd; s.leave937Rem = a937 - used937; s.leaveParRem = aPar - usedPar;
     list.push(s);
@@ -1348,9 +1350,9 @@ function renderMonthReport(s) {
 
       <div class="rep-title" style="color:#166534">Licenze e recuperi</div>
       <div class="rep-line"><span>Giorni di recupero nel mese</span><b>${s.recupDays}</b></div>
-      <div class="rep-line"><span>Licenza ordinaria: usati nel mese / residuo</span><b style="${s.leaveOrdRem < 0 ? 'color:#b91c1c' : ''}">${s.leaveOrd} / ${fmtDays(s.leaveOrdRem)} (su ${fmtDays(s.leaveOrdAllot)})</b></div>
-      <div class="rep-line"><span>Licenza parentale: usati nel mese / ${s.leaveParAllot > 0 ? 'residuo' : 'totale anno'}</span><b>${s.leavePar} / ${s.leaveParAllot > 0 ? fmtDays(s.leaveParRem) + ' (su ' + fmtDays(s.leaveParAllot) + ')' : s.leaveParUsed}</b></div>
-      <div class="rep-line"><span>Licenza 937: usati nel mese / residuo</span><b style="${s.leave937Rem < 0 ? 'color:#b91c1c' : ''}">${s.leave937} / ${fmtDays(s.leave937Rem)} (su ${fmtDays(s.leave937Allot)})</b></div>
+      <div class="rep-line"><span>Licenza ordinaria: usati nel mese / residuo</span><b style="${s.leaveOrdRem < 0 ? 'color:#b91c1c' : ''}">${s.leaveOrd} / ${fmtDays(s.leaveOrdRem)} (su ${fmtDays(s.leaveOrdAllot)}${s.leaveOrdCarry ? ', di cui ' + fmtDays(s.leaveOrdCarry) + ' riportati' : ''})</b></div>
+      <div class="rep-line"><span>Licenza parentale: usati nel mese / ${s.leaveParAllot > 0 ? 'residuo' : 'totale anno'}</span><b>${s.leavePar} / ${s.leaveParAllot > 0 ? fmtDays(s.leaveParRem) + ' (su ' + fmtDays(s.leaveParAllot) + (s.leaveParCarry ? ', di cui ' + fmtDays(s.leaveParCarry) + ' riportati' : '') + ')' : s.leaveParUsed}</b></div>
+      <div class="rep-line"><span>Licenza 937: usati nel mese / residuo</span><b style="${s.leave937Rem < 0 ? 'color:#b91c1c' : ''}">${s.leave937} / ${fmtDays(s.leave937Rem)} (su ${fmtDays(s.leave937Allot)}${s.leave937Carry ? ', di cui ' + fmtDays(s.leave937Carry) + ' riportati' : ''})</b></div>
 
       <div class="rep-title" style="color:var(--purple)">Reperibilità</div>
       <div class="rep-line"><span>Turni inseriti</span><b>${s.repCount}</b></div>
@@ -1819,6 +1821,8 @@ function fillLeaveForm() {
     if (has && lv.carryPrev !== false) {
       const pr = getAllYearSummaries(currentYear - 1)[11];
       note.textContent = 'Il residuo del ' + (currentYear - 1) + ' si somma in automatico (ordinaria ' + nyFmt(pr.leaveOrdAllot > 0 ? pr.leaveOrdRem : 0) + ', 937 ' + nyFmt(pr.leave937Allot > 0 ? pr.leave937Rem : 0) + ', parentale ' + nyFmt(pr.leaveParAllot > 0 ? pr.leaveParRem : 0) + ' giorni): qui scrivi solo i giorni nuovi.';
+      const tot = getAllYearSummaries(currentYear)[0];
+      note.textContent += ' Disponibili nel ' + currentYear + ': ordinaria ' + nyFmt(tot.leaveOrdAllot) + ', 937 ' + nyFmt(tot.leave937Allot) + ', parentale ' + nyFmt(tot.leaveParAllot) + ' giorni.';
     } else note.textContent = '';
   }
 }
@@ -1979,9 +1983,9 @@ Compenso sulle ore pagate - Lordo: ${fmtEuro(s.lordoStr)} - Netto: ${fmtEuro(s.n
 
 LICENZE E RECUPERI
 Giorni di recupero: ${s.recupDays}
-Licenza ordinaria: usati ${s.leaveOrd}, residuo ${fmtDays(s.leaveOrdRem)} su ${fmtDays(s.leaveOrdAllot)}
+Licenza ordinaria: usati ${s.leaveOrd}, residuo ${fmtDays(s.leaveOrdRem)} su ${fmtDays(s.leaveOrdAllot)}${s.leaveOrdCarry ? ' (di cui ' + fmtDays(s.leaveOrdCarry) + ' riportati)' : ''}
 Licenza parentale: usati ${s.leavePar}, totale anno ${s.leaveParUsed}${s.leaveParAllot > 0 ? ', residuo ' + fmtDays(s.leaveParRem) + ' su ' + fmtDays(s.leaveParAllot) : ''}
-Licenza 937: usati ${s.leave937}, residuo ${fmtDays(s.leave937Rem)} su ${fmtDays(s.leave937Allot)}
+Licenza 937: usati ${s.leave937}, residuo ${fmtDays(s.leave937Rem)} su ${fmtDays(s.leave937Allot)}${s.leave937Carry ? ' (di cui ' + fmtDays(s.leave937Carry) + ' riportati)' : ''}
 
 REPERIBILITA
 Turni: ${s.repCount} - Totale: ${minToHHMM(s.repTot)}

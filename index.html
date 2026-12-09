@@ -251,6 +251,8 @@
   .btn-del-extra { width: 36px; height: 40px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 8px; font-size: 18px; cursor: pointer; }
   .btn-add-extra { width: 100%; padding: 8px; border: 1px dashed var(--primary); background: #fff; color: var(--primary); border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; }
   .cb-i { background: #ffe4e6; color: #9f1239; }
+  .cb-s { background: #ede9fe; color: #5b21b6; }
+  .tag-iso { background: #ede9fe; color: #5b21b6; }
 </style>
 </head>
 <body>
@@ -569,6 +571,7 @@
       <label>Tipo di giornata</label>
       <select id="inType" class="plain-select">
         <option value="work">Lavoro</option>
+        <option value="isolato">Servizio isolato</option>
         <option value="leave">Licenza (assente)</option>
         <option value="recup">Recupero (scala le ore dallo straordinario)</option>
       </select>
@@ -884,7 +887,7 @@ function minToHHMMSS(mins) {
 // Calcolo dettagliato del singolo giorno (Straordinari + Reperibilità con riduzione -5 min)
 function computeDayMetrics(dateObj, customCfg = null) {
   const cfg = customCfg || getDayData(dateObj);
-  const dayType = cfg.type || 'work'; // work | leave (licenza) | recup (recupero)
+  const dayType = cfg.type || 'work'; // work | isolato (servizio isolato, solo etichetta) | leave (licenza) | recup (recupero)
   const isLeave = dayType === 'leave';
   const isRecup = dayType === 'recup';
   const dow = dateObj.getDay();
@@ -1086,6 +1089,7 @@ function renderDaysGrid() {
     let tags = '';
     if (m.dayType === 'leave') tags += `<span class="cb cb-l">${leaveKindShort(m.cfg.leaveKind)}</span>`;
     if (m.dayType === 'recup') tags += `<span class="cb cb-c">REC</span>`;
+    if (m.dayType === 'isolato') tags += `<span class="cb cb-s">ISO</span>`;
     if (m.cfg.flex) tags += `<span class="cb cb-f">F</span>`;
     if (m.cfg.rep) tags += `<span class="cb cb-r">R</span>`;
     if (m.extraWorked > 0) tags += `<span class="cb cb-i">RIE</span>`;
@@ -1133,6 +1137,7 @@ function renderDaysListView() {
     if (m.cfg.hol) tags += `<span class="tag tag-hol">FESTIVO</span>`;
     if (m.dayType === 'leave') tags += `<span class="tag tag-leave">IN LICENZA</span>`;
     if (m.dayType === 'recup') tags += `<span class="tag tag-recup">RECUPERO</span>`;
+    if (m.dayType === 'isolato') tags += `<span class="tag tag-iso">SERVIZIO ISOLATO</span>`;
     if (m.cfg.flex) tags += `<span class="tag tag-flex">FLEX</span>`;
     if (m.cfg.rep) tags += `<span class="tag tag-rep">REPERIB.</span>`;
     if (m.cfg.modified) tags += `<span class="tag tag-mod">MODIFICATO</span>`;
@@ -1322,6 +1327,7 @@ function leaveKindShort(k) { return k === '937' ? 'L937' : (k === 'par' ? 'PAR' 
 function dayTypeLabel(dm) {
   if (dm.dayType === 'leave') return leaveKindName(dm.cfg.leaveKind).toUpperCase();
   if (dm.dayType === 'recup') return 'RECUPERO';
+  if (dm.dayType === 'isolato') return 'SERVIZIO ISOLATO';
   return '';
 }
 function fmtDays(v) { return String(Math.round(v * 10) / 10).replace('.', ','); }
@@ -1513,7 +1519,7 @@ function updateLivePreview() {
     modified: true
   };
 
-  const isWork = tempCfg.type === 'work';
+  const isWork = tempCfg.type === 'work' || tempCfg.type === 'isolato';
   document.getElementById('leaveKindRow').style.display = tempCfg.type === 'leave' ? 'flex' : 'none';
   const tr = document.getElementById('timeRow');
   tr.style.opacity = isWork ? '' : '0.4';

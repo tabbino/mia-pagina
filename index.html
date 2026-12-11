@@ -252,6 +252,10 @@
   .btn-add-extra { width: 100%; padding: 8px; border: 1px dashed var(--primary); background: #fff; color: var(--primary); border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; }
   .cb-i { background: #ffe4e6; color: #9f1239; }
   .cb-s { background: #ede9fe; color: #5b21b6; }
+  .lv-card { margin-bottom: 10px; }
+  .lv-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mini-btn { flex: 1; min-width: 80px; padding: 9px 8px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .mini-btn.mb-pdf { background: var(--primary); color: #fff; border-color: var(--primary); }
   .tag-iso { background: #ede9fe; color: #5b21b6; }
 </style>
 </head>
@@ -293,6 +297,7 @@
   <div class="tab active" data-tab="daysView">Calendario Mese</div>
   <div class="tab" data-tab="summaryView">Riepilogo & Compensi</div>
   <div class="tab" data-tab="annualView">Annuale & Export</div>
+  <div class="tab" data-tab="leaveView">Licenze</div>
   <div class="tab" data-tab="settingsView">Impostazioni</div>
 </div>
 </div>
@@ -438,6 +443,19 @@
     </div>
   </div>
 
+  <!-- TAB: LICENZE E LETTERE -->
+  <div id="leaveView" class="view">
+    <div class="summary-box">
+      <h2>Licenze <span id="lvYearLbl"></span></h2>
+      <div id="lvBalances" class="hint" style="margin:0 0 10px"></div>
+      <div id="lvRecBox" style="margin-bottom:10px"></div>
+      <button class="btn-action btn-export" id="lvNewBtn">+ Nuovo periodo di licenza</button>
+      <button class="btn-action" id="lvAllPdfBtn" style="background:#475569;color:#fff">PDF di tutte le lettere dell'anno</button>
+      <div id="lvMsg" class="hint" style="color:#b45309"></div>
+    </div>
+    <div id="lvList"></div>
+  </div>
+
   <!-- TAB 4: IMPOSTAZIONI -->
   <div id="settingsView" class="view">
     <div class="summary-box">
@@ -509,6 +527,19 @@
       <p class="hint">Vale per tutti i giorni non modificati a mano. Per un orario diverso solo in un giorno, aprilo dal calendario e cambia inizio e fine. I giorni già modificati a mano restano come sono.</p>
     </div>
     <div class="summary-box">
+      <h2>Lettera di licenza (PDF)</h2>
+      <div class="form-group"><label>Nome del comando</label><input type="text" id="setLtH1" maxlength="120" placeholder="es. COMANDO ..." autocomplete="off"></div>
+      <div class="form-group"><label>Ufficio (sotto il comando)</label><input type="text" id="setLtOffice" maxlength="120" placeholder="es. SM – Ufficio ..." autocomplete="off"></div>
+      <div class="form-group"><label>Luogo (prima della data)</label><input type="text" id="setLtPlace" maxlength="40" placeholder="es. ROMA" autocomplete="off"></div>
+      <div class="form-group"><label>Grado e nominativo di chi chiede la licenza</label><input type="text" id="setLtWho" maxlength="80" placeholder="es. Serg. Magg. A. Mario ROSSI" autocomplete="off"></div>
+      <div class="form-group"><label>Gruppo firma: incarico</label><input type="text" id="setLtRole" maxlength="120" placeholder="es. IL SOTTOCAPO DI SM OPERATIVO" autocomplete="off"></div>
+      <div class="form-group"><label>Gruppo firma: nominativo</label><input type="text" id="setLtName" maxlength="120" placeholder="es. Col. f. (b.) s.SM Nome COGNOME" autocomplete="off"></div>
+      <div class="form-group"><label>Stemma in alto (immagine, facoltativo)</label><input type="file" id="setLtEmblemFile" accept="image/*"></div>
+      <div class="hint" id="setLtEmblemInfo" style="margin:0 0 6px"></div>
+      <button type="button" class="mini-btn" id="setLtEmblemDel" style="width:100%;flex:none">Rimuovi stemma</button>
+      <p class="hint">Si usano nel PDF creato dalla scheda "Licenze". Dopo le modifiche premi "Salva impostazioni".</p>
+    </div>
+    <div class="summary-box">
       <h2>Report mensile via email</h2>
       <div class="form-group"><label>Indirizzo email destinatario</label><input type="email" id="setEmail" placeholder="nome@esempio.it" inputmode="email" autocomplete="email"></div>
       <p class="hint">Il report si genera dal pulsante nella scheda "Annuale & Export" (mese selezionato in alto).</p>
@@ -538,6 +569,29 @@
     <button class="btn-action btn-export" id="saveSettingsBtn">Salva impostazioni</button>
     <button class="btn-action btn-danger" id="defaultSettingsBtn">Ripristina valori predefiniti</button>
     <div id="settingsMsg" class="hint" style="text-align:center;"></div>
+  </div>
+</div>
+
+<!-- MODAL PERIODO DI LICENZA -->
+<div class="modal-backdrop" id="periodModal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="pTitle">Nuovo periodo di licenza</h3><button type="button" class="close-btn" id="pCancelBtn">&times;</button></div>
+    <div class="form-group"><label>Tipo di licenza</label><select id="pKind" class="plain-select"><option value="ord">Licenza ordinaria</option><option value="937">Licenza 937</option><option value="par">Licenza parentale</option><option value="rec">Recupero compensativo (scala le ore dallo straordinario)</option></select></div>
+    <div class="set-grid">
+      <div class="form-group"><label>Dal</label><input type="date" id="pFrom"></div>
+      <div class="form-group"><label>Al (compreso)</label><input type="date" id="pTo"></div>
+    </div>
+    <div class="set-grid">
+      <div class="form-group"><label>Anno di riferimento</label><input type="number" id="pRef" inputmode="numeric" min="2000" max="2100"></div>
+      <div class="form-group"><label>Data della lettera</label><input type="date" id="pLetterDate"></div>
+    </div>
+    <div class="form-group"><label>Per recarsi a</label><input type="text" id="pDest" maxlength="80" placeholder="Proprio domicilio" autocomplete="off"></div>
+    <div class="form-group"><label>Dicitura nella lettera (facoltativa)</label><input type="text" id="pLabel" maxlength="60" placeholder="vuoto = l. ordinaria / l. 937 / l. parentale" autocomplete="off"></div>
+    <div class="form-group"><label>Giorni computabili (facoltativo)</label><input type="text" id="pComp" inputmode="decimal" placeholder="vuoto = calcolati dal calendario" autocomplete="off"></div>
+    <label class="toggle-item"><div><span>Segna i giorni in calendario</span><small>Scala giorni di licenza o ore di recupero</small></div><input type="checkbox" id="pMark" checked></label>
+    <div class="hint" id="pMsg" style="color:#b91c1c"></div>
+    <button type="button" class="btn-save" id="pSaveBtn">Salva periodo</button>
+    <button type="button" class="btn-reset-day" id="pDelBtn" style="display:none">Elimina periodo</button>
   </div>
 </div>
 
@@ -648,7 +702,7 @@
 // TARIFFE E ALIQUOTE (modificabili da Impostazioni, salvate in localStorage)
 const DEFAULT_RATES = { ferDiu: 14.97, ferNot: 16.93, fesNot: 19.53, previdenza: 0.0915, irpef: 0.35 };
 const RATES = Object.assign({}, DEFAULT_RATES);
-let SETTINGS = { email: '', name: '', opening: null, leaveCredit: { ord: 0, l937: 0, par: 0 } };
+let SETTINGS = { email: '', name: '', opening: null, leaveCredit: { ord: 0, l937: 0, par: 0 }, letter: { h1: '', office: '', place: '', who: '', signRole: '', signName: '', emblem: null } };
 // Orario flessibile predefinito (modificabile da Impostazioni; ogni giorno resta modificabile a mano)
 const DEFAULT_FLEX = { start: '07:00', end: '15:30', brk: 30, friStart: '07:00', friEnd: '11:00', days: [1, 3], from: 9, to: 4 };
 // Santo Patrono locale (modificabile da Impostazioni): giorno e mese, predefinito 29 giugno
@@ -664,6 +718,11 @@ function loadSettings() {
     });
     if (typeof raw.email === 'string') SETTINGS.email = raw.email;
     if (typeof raw.name === 'string') SETTINGS.name = raw.name.slice(0, 40);
+    if (raw.letter && typeof raw.letter === 'object') {
+      const lt = raw.letter, cl = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+      const em = lt.emblem && typeof lt.emblem.d === 'string' && lt.emblem.d.indexOf('data:image/jpeg;base64,') === 0 && lt.emblem.d.length < 300000 && lt.emblem.w > 0 && lt.emblem.h > 0 ? { d: lt.emblem.d, w: Number(lt.emblem.w), h: Number(lt.emblem.h) } : null;
+      SETTINGS.letter = { h1: cl(lt.h1, 120), office: cl(lt.office, 120), place: cl(lt.place, 40), who: cl(lt.who, 80), signRole: cl(lt.signRole, 120), signName: cl(lt.signName, 120), emblem: em };
+    }
     if (raw.leaveCredit && typeof raw.leaveCredit === 'object') {
       const lc = raw.leaveCredit;
       SETTINGS.leaveCredit = { ord: Math.max(0, Number(lc.ord) || 0), l937: Math.max(0, Number(lc.l937) || 0), par: Math.max(0, Number(lc.par) || 0) };
@@ -694,7 +753,7 @@ function loadSettings() {
 function saveSettings() {
   localStorage.setItem('sr_settings', JSON.stringify({
     ferDiu: RATES.ferDiu, ferNot: RATES.ferNot, fesNot: RATES.fesNot,
-    previdenza: RATES.previdenza, irpef: RATES.irpef, email: SETTINGS.email, name: SETTINGS.name, opening: SETTINGS.opening, leaveCredit: SETTINGS.leaveCredit,
+    previdenza: RATES.previdenza, irpef: RATES.irpef, email: SETTINGS.email, name: SETTINGS.name, opening: SETTINGS.opening, leaveCredit: SETTINGS.leaveCredit, letter: SETTINGS.letter,
     patron: { on: PATRON.on, day: PATRON.day, month: PATRON.month },
     flex: { start: FLEX.start, end: FLEX.end, brk: FLEX.brk, friStart: FLEX.friStart, friEnd: FLEX.friEnd, days: FLEX.days, from: FLEX.from, to: FLEX.to },
     _ts: Date.now()
@@ -1776,6 +1835,7 @@ function refreshAll() {
   renderDaysList();
   renderSummaryAndAnnual();
   if (document.getElementById('leaveYearLbl') && typeof fillLeaveForm === 'function') fillLeaveForm();
+  if (typeof renderLeaveView === 'function') renderLeaveView();
 }
 
 // IMPOSTAZIONI
@@ -1844,6 +1904,7 @@ function fillOpeningForm() {
 }
 function fillSettingsForm() {
   fillLeaveForm();
+  if (typeof fillLetterForm === 'function') fillLetterForm();
   fillOpeningForm();
   document.getElementById('setName').value = SETTINGS.name;
   fillFlexForm();
@@ -1905,6 +1966,8 @@ document.getElementById('saveSettingsBtn').addEventListener('click', () => {
   saveStorage(currentYear, lvStore);
   SETTINGS.email = email;
   SETTINGS.name = document.getElementById('setName').value.trim().slice(0, 40);
+  const gv = id => document.getElementById(id).value.trim();
+  SETTINGS.letter = Object.assign({}, SETTINGS.letter || {}, { h1: gv('setLtH1').slice(0, 120), office: gv('setLtOffice').slice(0, 120), place: gv('setLtPlace').slice(0, 40), who: gv('setLtWho').slice(0, 80), signRole: gv('setLtRole').slice(0, 120), signName: gv('setLtName').slice(0, 120) });
   saveSettings(); applyRateLabels(); applyFlexLabels(); refreshAll();
   showSettingsMsg('Impostazioni salvate.', true);
 });
@@ -2374,6 +2437,345 @@ function checkNewYear() {
     document.getElementById('newYearModal').classList.add('open');
   } catch (e) {}
 }
+
+// ===== LETTERA DI LICENZA (PDF generato nell'app, senza librerie) =====
+const PDF_W = {"R":[250,333,408,500,500,833,778,180,333,333,500,564,250,333,250,278,500,500,500,500,500,500,500,500,500,500,278,278,564,564,564,444,921,722,667,667,722,611,556,722,722,333,389,722,611,889,722,722,556,722,667,556,611,722,722,944,722,722,611,333,278,333,469,500,333,444,500,444,500,444,333,500,500,278,278,500,278,778,500,500,500,500,333,389,278,500,500,722,500,500,444,480,200,480,541,500,500,500,333,500,444,1000,500,500,333,1000,556,333,889,500,611,500,500,333,333,444,444,350,500,1000,333,980,389,333,722,500,444,722,500,333,500,500,500,500,200,500,333,760,276,500,564,500,760,333,400,564,500,500,333,500,453,250,333,500,310,500,750,750,750,444,722,722,722,722,722,722,889,667,611,611,611,611,333,333,333,333,722,722,722,722,722,722,722,564,722,722,722,722,722,722,556,500,444,444,444,444,444,444,667,444,444,444,444,444,278,278,278,278,500,500,500,500,500,500,500,564,500,500,500,500,500,500,500,500],"I":[250,333,420,500,500,833,778,214,333,333,500,675,250,333,250,278,500,500,500,500,500,500,500,500,500,500,333,333,675,675,675,500,920,611,611,667,722,611,611,722,722,333,444,667,556,833,667,722,611,722,611,500,556,722,611,833,611,556,556,389,278,389,422,500,333,500,500,444,500,444,278,500,500,278,278,444,278,722,500,500,500,500,389,389,278,500,444,667,444,444,389,400,275,400,541,500,500,500,333,500,556,889,500,500,333,1000,500,333,944,500,556,500,500,333,333,556,556,350,500,889,333,980,389,333,667,500,389,556,500,389,500,500,500,500,275,500,333,760,276,500,675,500,760,333,400,675,500,500,333,500,523,250,333,500,310,500,750,750,750,500,611,611,611,611,611,611,889,667,611,611,611,611,333,333,333,333,722,667,722,722,722,722,722,675,722,722,722,722,722,556,611,500,500,500,500,500,500,500,667,444,444,444,444,444,278,278,278,278,500,500,500,500,500,500,500,675,500,500,500,500,500,444,500,444],"B":[250,333,555,500,500,1000,833,278,333,333,500,570,250,333,250,278,500,500,500,500,500,500,500,500,500,500,333,333,570,570,570,500,930,722,667,722,722,667,611,778,778,389,500,778,667,944,722,778,611,778,722,556,667,722,722,1000,722,722,667,333,278,333,581,500,333,500,556,444,556,444,333,500,556,278,333,556,278,833,556,500,556,556,444,389,333,556,500,722,500,500,444,394,220,394,520,500,500,500,333,500,500,1000,500,500,333,1000,556,333,1000,500,667,500,500,333,333,500,500,350,500,1000,333,1000,389,333,722,500,444,722,500,333,500,500,500,500,220,500,333,747,300,500,570,500,747,333,400,570,500,500,333,556,540,250,333,500,330,500,750,750,750,500,722,722,722,722,722,722,1000,722,667,667,667,667,389,389,389,389,722,722,778,778,778,778,778,570,778,722,722,722,722,722,611,556,500,500,500,500,500,500,722,444,444,444,444,444,278,278,278,278,500,556,500,500,500,500,500,570,500,556,556,556,556,500,556,500],"BI":[250,389,555,500,500,833,778,278,333,333,500,570,250,333,250,278,500,500,500,500,500,500,500,500,500,500,333,333,570,570,570,500,832,667,667,667,722,667,667,722,778,389,500,667,611,889,722,722,611,722,667,556,611,722,667,889,667,611,611,333,278,333,570,500,333,500,500,444,500,444,333,500,556,278,278,500,278,778,556,500,500,500,389,389,278,556,444,667,500,444,389,348,220,348,570,500,500,500,333,500,500,1000,500,500,333,1000,556,333,944,500,611,500,500,333,333,500,500,350,500,1000,333,1000,389,333,722,500,389,611,500,389,500,500,500,500,220,500,333,747,266,500,606,500,747,333,400,570,500,500,333,576,500,250,333,500,300,500,750,750,750,500,667,667,667,667,667,667,944,667,667,667,667,667,389,389,389,389,722,722,722,722,722,722,722,570,722,722,722,722,722,611,611,500,500,500,500,500,500,500,722,444,444,444,444,444,278,278,278,278,500,556,500,500,500,500,500,570,500,556,556,556,556,444,500,444]};
+const PDF_F = { R: 'F1', I: 'F2', B: 'F3', BI: 'F4' };
+const PDF_WIN = { '–': 0x96, '—': 0x97, '’': 0x92, '‘': 0x91, '“': 0x93, '”': 0x94, '€': 0x80, '…': 0x85, '•': 0x95 };
+function pdfBin(str) {
+  let o = '';
+  for (const ch of String(str)) {
+    const c = ch.charCodeAt(0);
+    o += c < 256 ? ch : (PDF_WIN[ch] !== undefined ? String.fromCharCode(PDF_WIN[ch]) : '?');
+  }
+  return o;
+}
+function pdfEsc(b) { return b.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); }
+function pdfW(str, f, sz) {
+  const b = pdfBin(str); let w = 0;
+  for (let i = 0; i < b.length; i++) { const c = b.charCodeAt(i); w += (PDF_W[f][c - 32] || 500); }
+  return w * sz / 1000;
+}
+function pdfWrap(str, f, sz, maxW) {
+  const out = []; let line = '';
+  String(str || '').split(/\s+/).filter(Boolean).forEach(w => {
+    const t = line ? line + ' ' + w : w;
+    if (line && pdfW(t, f, sz) > maxW) { out.push(line); line = w; } else line = t;
+  });
+  if (line) out.push(line);
+  return out;
+}
+function itNum(n) {
+  n = Math.floor(n);
+  const u = ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove'];
+  const t = ['', '', 'venti', 'trenta', 'quaranta', 'cinquanta', 'sessanta', 'settanta', 'ottanta', 'novanta'];
+  let w;
+  if (n < 20) w = u[n];
+  else if (n < 100) {
+    const d = Math.floor(n / 10), r = n % 10;
+    let base = t[d];
+    if (r === 1 || r === 8) base = base.slice(0, -1);
+    w = base + (r === 3 ? 'tré' : (r ? u[r] : ''));
+  } else w = String(n);
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+function fmtItDate(iso) { const [y, m, d] = iso.split('-'); return d + '/' + m + '/' + y; }
+function parseISO(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function todayISO() { return formatDateStr(new Date()); }
+function eachDate(fromS, toS, fn) {
+  const d = parseISO(fromS), end = parseISO(toS); let n = 0;
+  while (d <= end && n < 400) { fn(new Date(d)); d.setDate(d.getDate() + 1); n++; }
+}
+function periodKindText(p) {
+  if (p.label) return p.label;
+  return p.kind === 'rec' ? 'recupero compensativo' : (p.kind === '937' ? 'l. 937' : (p.kind === 'par' ? 'l. parentale' : 'l. ordinaria'));
+}
+function periodCounts(p) {
+  let days = 0, comp = 0, hours = 0;
+  eachDate(p.from, p.to, d => {
+    days++;
+    if (p.kind === 'rec') {
+      const m = computeDayMetrics(d, Object.assign({}, getDayData(d), { type: 'recup' }));
+      if (m.recupCounted) { comp++; hours += m.deficitMin; }
+    } else {
+      const cfg = Object.assign({}, getDayData(d), { type: 'leave', leaveKind: p.kind });
+      if (computeDayMetrics(d, cfg).leaveCounted) comp++;
+    }
+  });
+  if (p.comp !== null && p.comp !== undefined && p.comp !== '' && isFinite(Number(p.comp))) comp = Number(p.comp);
+  return { days, comp, hours };
+}
+function letterPage(p, L, em) {
+  const PW = 595;
+  let c = '';
+  const T = (x, top, s, f, sz) => { c += 'BT /' + PDF_F[f] + ' ' + sz + ' Tf ' + x.toFixed(2) + ' ' + (842 - top).toFixed(2) + ' Td (' + pdfEsc(pdfBin(s)) + ') Tj ET\n'; };
+  const TC = (cx, top, s, f, sz) => T(cx - pdfW(s, f, sz) / 2, top, s, f, sz);
+  const cnt = periodCounts(p);
+  let top = 70;
+  if (em) { const h = 64, w = h * em.w / em.h; c += 'q ' + w.toFixed(2) + ' 0 0 ' + h + ' ' + ((PW - w) / 2).toFixed(2) + ' ' + (842 - 34 - h) + ' cm /Im1 Do Q\n'; top = 34 + h + 22; }
+  let base = top;
+  pdfWrap((L.h1 || '').toUpperCase(), 'R', 21, 410).forEach(ln => { base += 24; TC(PW / 2, base, ln, 'R', 21); });
+  if (L.office) { base += 30; TC(PW / 2, base, L.office, 'R', 14); }
+  base += 32;
+  const cx = PW / 2, y = 842 - base;
+  c += '0.8 w 0 G ' + (cx - 95).toFixed(1) + ' ' + y.toFixed(1) + ' m ' + (cx - 14).toFixed(1) + ' ' + y.toFixed(1) + ' l S\n';
+  c += (cx + 14).toFixed(1) + ' ' + y.toFixed(1) + ' m ' + (cx + 95).toFixed(1) + ' ' + y.toFixed(1) + ' l S\n';
+  c += 'q 0.3 g ' + (cx - 10).toFixed(1) + ' ' + y.toFixed(1) + ' m ' + cx.toFixed(1) + ' ' + (y + 4.5).toFixed(1) + ' l ' + (cx + 10).toFixed(1) + ' ' + y.toFixed(1) + ' l ' + cx.toFixed(1) + ' ' + (y - 4.5).toFixed(1) + ' l h f Q\n';
+  base += 42; TC(PW / 2, base, 'LETTERA DI LICENZA', 'R', 22);
+  base += 66;
+  const ld = fmtItDate(p.letterDate || todayISO());
+  const place = L.place ? L.place + ' li. ' : '';
+  const wD = pdfW(ld, 'B', 12.5), wP = pdfW(place, 'R', 12.5), xr = 530;
+  if (place) T(xr - wD - wP, base, place, 'R', 12.5);
+  T(xr - wD, base, ld, 'B', 12.5);
+  const SZ = 12.5, F = 'BI';
+  let x0 = 85, row = base + 56;
+  const sup = (x, ty, s) => T(x, ty - 5, s, F, 8);
+  // riga 1
+  T(x0, row, 'Concessione di', F, SZ); sup(x0 + pdfW('Concessione di', F, SZ) + 1, row, '1');
+  const kind = periodKindText(p), xKind = x0 + 140;
+  T(xKind, row, kind, F, SZ);
+  const xAnno = Math.max(x0 + 250, xKind + pdfW(kind, F, SZ) + 30);
+  T(xAnno, row, 'Anno di riferimento', F, SZ);
+  T(xAnno + pdfW('Anno di riferimento', F, SZ) + 22, row, String(p.ref || parseISO(p.from).getFullYear()), F, SZ);
+  // riga 2
+  row += 38; x0 += 2;
+  T(x0, row, 'Al', F, SZ); sup(x0 + pdfW('Al', F, SZ) + 1, row, '2');
+  T(x0 + 40, row, L.who || '', F, SZ);
+  // riga 3
+  row += 38; x0 += 2;
+  const lbl3 = 'di giorni', xn = x0 + pdfW(lbl3, F, SZ) + 14;
+  T(x0, row, lbl3, F, SZ); T(xn, row, String(cnt.days), F, SZ);
+  T(xn + pdfW(String(cnt.days), F, SZ) + 16, row, '(' + itNum(cnt.days) + ' )', F, SZ);
+  // riga 4
+  row += 38; x0 += 2;
+  const lbl4 = 'di cui', xn4 = x0 + pdfW(lbl4, F, SZ) + 14, sc = String(cnt.comp), wc = '(' + itNum(cnt.comp) + ' )';
+  T(x0, row, lbl4, F, SZ); T(xn4, row, sc, F, SZ);
+  const xw = xn4 + pdfW(sc, F, SZ) + 16; T(xw, row, wc, F, SZ);
+  T(xw + pdfW(wc, F, SZ) + 6, row, 'computabili', F, SZ);
+  row += 38; x0 += 2; T(x0, row, 'con decorrenza dal ' + fmtItDate(p.from), F, SZ);
+  row += 38; x0 += 2; T(x0, row, 'per recarsi a ' + (p.dest || 'Proprio domicilio') + '.', F, SZ);
+  row += 38; x0 += 2; T(x0, row, 'La licenza ha termine alle ore 24:00 del ' + fmtItDate(p.to) + '.', F, SZ);
+  // firma
+  const sx = 400; let sy = row + 62;
+  const roleLines = pdfWrap((L.signRole || '').toUpperCase(), F, SZ, 235);
+  roleLines.forEach((ln, i) => {
+    TC(sx, sy, ln, F, SZ);
+    if (i === roleLines.length - 1) sup(sx + pdfW(ln, F, SZ) / 2 + 1, sy, '3');
+    sy += 16;
+  });
+  if (L.signName) pdfWrap('(' + L.signName + ')', F, SZ, 235).forEach(ln => { TC(sx, sy, ln, F, SZ); sy += 16; });
+  const ly = 842 - (sy + 40);
+  c += '0.6 w ' + (sx - 118).toFixed(1) + ' ' + ly.toFixed(1) + ' m ' + (sx + 118).toFixed(1) + ' ' + ly.toFixed(1) + ' l S\n';
+  return c;
+}
+function buildLettersPdf(periods) {
+  const L = SETTINGS.letter || {};
+  const L2 = Object.assign({}, L, { who: L.who || SETTINGS.name || '' });
+  const em = (L.emblem && L.emblem.d) ? L.emblem : null;
+  const objs = []; // stringhe binarie, indice = numero oggetto - 1
+  const add = s => { objs.push(s); return objs.length; };
+  add('<< /Type /Catalog /Pages 2 0 R >>');
+  add('PAGES');
+  ['Times-Roman', 'Times-Italic', 'Times-Bold', 'Times-BoldItalic'].forEach(n => add('<< /Type /Font /Subtype /Type1 /BaseFont /' + n + ' /Encoding /WinAnsiEncoding >>'));
+  let imgNo = 0;
+  if (em) {
+    const bin = atob(em.d.split(',')[1]);
+    imgNo = add('<< /Type /XObject /Subtype /Image /Width ' + em.w + ' /Height ' + em.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + bin.length + ' >>\nstream\n' + bin + '\nendstream');
+  }
+  const kids = [];
+  periods.forEach(p => {
+    const content = letterPage(p, L2, em);
+    const cn = add('<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream');
+    const res = '/Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>' + (imgNo ? ' /XObject << /Im1 ' + imgNo + ' 0 R >>' : '');
+    kids.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << ' + res + ' >> /Contents ' + cn + ' 0 R >>'));
+  });
+  objs[1] = '<< /Type /Pages /Count ' + kids.length + ' /Kids [' + kids.map(k => k + ' 0 R').join(' ') + '] >>';
+  let out = '%PDF-1.4\n'; const offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+  const xr = out.length;
+  out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF';
+  const u8 = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) u8[i] = out.charCodeAt(i) & 255;
+  return u8;
+}
+function deliverPdf(bytes, filename, share) {
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  try {
+    const file = new File([blob], filename, { type: 'application/pdf' });
+    if (share && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: filename }).catch(() => {}); return; }
+  } catch (e) {}
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+// Periodi di licenza (salvati nell'anno di inizio) e giorni segnati in calendario
+function getPeriods(year) { return (loadStorage(year).periods) || []; }
+function removePeriodRec(p) {
+  const y = parseISO(p.from).getFullYear(), st = loadStorage(y);
+  st.periods = (st.periods || []).filter(x => x.id !== p.id);
+  if (!st.days) st.days = {};
+  saveStorage(y, st);
+}
+function addPeriodRec(p) {
+  const y = parseISO(p.from).getFullYear(), st = loadStorage(y);
+  st.periods = (st.periods || []).concat([p]);
+  if (!st.days) st.days = {};
+  saveStorage(y, st);
+}
+function markPeriodDays(p, on) {
+  const byYear = {};
+  eachDate(p.from, p.to, d => {
+    const y = d.getFullYear(), st = byYear[y] || (byYear[y] = loadStorage(y));
+    if (!st.days) st.days = {};
+    const ds = formatDateStr(d);
+    if (on) {
+      const base = st.days[ds] || getDefaultDayConfig(d);
+      st.days[ds] = Object.assign({}, base, p.kind === 'rec' ? { type: 'recup', modified: true, start: '', end: '', extra: [] } : { type: 'leave', leaveKind: p.kind, modified: true, start: '', end: '', extra: [] });
+    } else {
+      const cfg = st.days[ds];
+      if (cfg && ((p.kind === 'rec' && cfg.type === 'recup') || (p.kind !== 'rec' && cfg.type === 'leave' && cfg.leaveKind === p.kind))) delete st.days[ds];
+    }
+  });
+  Object.keys(byYear).forEach(y => saveStorage(Number(y), byYear[y]));
+}
+function renderLeaveView() {
+  const list = document.getElementById('lvList');
+  if (!list) return;
+  document.getElementById('lvYearLbl').textContent = currentYear;
+  const s = getAllYearSummaries(currentYear)[11];
+  const recHrs = getPeriods(currentYear).filter(q => q.kind === 'rec' && q.mark).reduce((a, q) => a + periodCounts(q).hours, 0);
+  document.getElementById('lvRecBox').innerHTML = '<div class="rep-line"><span>Ore di recupero richieste nel ' + currentYear + '</span><b>' + minToHHMM(recHrs) + '</b></div>' +
+    '<div class="rep-line hl"><span>Straordinario disponibile a fine ' + currentYear + '</span><b style="color:' + (s.debtOut > 0 ? '#b91c1c' : 'inherit') + '">' + (s.debtOut > 0 ? '-' + minToHHMM(s.debtOut) : minToHHMM(s.strResiduo)) + '</b></div>' +
+    (s.debtOut > 0 ? '<div class="hint" style="color:#b91c1c;margin:4px 0 0">Attenzione: le ore di straordinario non bastano per i recuperi inseriti.</div>' : '');
+  document.getElementById('lvBalances').textContent = 'Residuo a fine ' + currentYear + ': ordinaria ' + fmtDays(s.leaveOrdRem) + ' (su ' + fmtDays(s.leaveOrdAllot) + '), 937 ' + fmtDays(s.leave937Rem) + ' (su ' + fmtDays(s.leave937Allot) + ')' + (s.leaveParAllot > 0 ? ', parentale ' + fmtDays(s.leaveParRem) + ' (su ' + fmtDays(s.leaveParAllot) + ')' : '') + '.';
+  const ps = getPeriods(currentYear).slice().sort((a, b) => a.from < b.from ? -1 : 1);
+  document.getElementById('lvAllPdfBtn').style.display = ps.length ? '' : 'none';
+  const canShare = !!(navigator.canShare);
+  list.innerHTML = ps.length ? ps.map(p => {
+    const c = periodCounts(p);
+    return '<div class="summary-box lv-card"><div><b>' + fmtItDate(p.from) + (p.to !== p.from ? ' &rarr; ' + fmtItDate(p.to) : '') + '</b> &middot; ' + (p.kind === 'rec' ? 'Recupero' : leaveKindName(p.kind)) + '</div>' +
+      '<div class="hint" style="margin:4px 0 8px">' + c.days + (c.days === 1 ? ' giorno (' : ' giorni (') + c.comp + (c.comp === 1 ? ' computabile' : ' computabili') + (p.kind === 'rec' ? ', ' + minToHHMM(c.hours) + ' ore scalate' : '') + ') &middot; ' + (p.dest || 'Proprio domicilio') + ' &middot; anno rif. ' + (p.ref || parseISO(p.from).getFullYear()) + (p.mark ? '' : ' &middot; non segnata in calendario') + '</div>' +
+      '<div class="lv-actions"><button type="button" class="mini-btn mb-pdf" data-act="pdf" data-id="' + p.id + '">PDF lettera</button>' +
+      (canShare ? '<button type="button" class="mini-btn" data-act="share" data-id="' + p.id + '">Condividi</button>' : '') +
+      '<button type="button" class="mini-btn" data-act="edit" data-id="' + p.id + '">Modifica</button></div></div>';
+  }).join('') : '<p class="hint" style="text-align:center">Nessun periodo inserito per il ' + currentYear + '.</p>';
+}
+let editingPeriod = null, pRefAuto = true;
+function pv(id) { return document.getElementById(id).value; }
+function openPeriodModal(p) {
+  editingPeriod = p || null;
+  const f = p ? p.from : formatDateStr(new Date(currentYear, new Date().getMonth(), new Date().getDate()));
+  document.getElementById('pTitle').textContent = p ? 'Modifica periodo' : 'Nuovo periodo di licenza';
+  document.getElementById('pKind').value = p ? p.kind : 'ord';
+  document.getElementById('pFrom').value = f;
+  document.getElementById('pTo').value = p ? p.to : f;
+  document.getElementById('pRef').value = p ? (p.ref || '') : parseISO(f).getFullYear();
+  pRefAuto = !p;
+  document.getElementById('pDest').value = p ? (p.dest || '') : '';
+  document.getElementById('pLabel').value = p ? (p.label || '') : '';
+  document.getElementById('pLetterDate').value = p ? (p.letterDate || todayISO()) : todayISO();
+  document.getElementById('pComp').value = (p && p.comp !== null && p.comp !== undefined) ? p.comp : '';
+  document.getElementById('pMark').checked = p ? !!p.mark : true;
+  document.getElementById('pDelBtn').style.display = p ? '' : 'none';
+  document.getElementById('pMsg').textContent = '';
+  document.getElementById('periodModal').classList.add('open');
+}
+function closePeriodModal() { document.getElementById('periodModal').classList.remove('open'); editingPeriod = null; }
+function lettersFile(ps) { return ps.length === 1 ? 'Lettera_licenza_' + ps[0].from + '.pdf' : 'Lettere_licenza_' + currentYear + '.pdf'; }
+function makeLetters(ps, share) {
+  const L = SETTINGS.letter || {};
+  const msg = document.getElementById('lvMsg');
+  msg.textContent = (!L.h1 && !L.signRole && !L.signName) ? 'Nota: comando e firma sono vuoti. Inseriscili in Impostazioni → Lettera di licenza.' : '';
+  try { deliverPdf(buildLettersPdf(ps), lettersFile(ps), share); }
+  catch (e) { msg.textContent = 'Impossibile creare il PDF: ' + (e && e.message ? e.message : 'errore'); }
+}
+document.getElementById('lvNewBtn').addEventListener('click', () => openPeriodModal(null));
+document.getElementById('lvAllPdfBtn').addEventListener('click', () => {
+  const ps = getPeriods(currentYear).slice().sort((a, b) => a.from < b.from ? -1 : 1);
+  if (ps.length) makeLetters(ps, false);
+});
+document.getElementById('lvList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const p = getPeriods(currentYear).find(x => x.id === b.dataset.id);
+  if (!p) return;
+  if (b.dataset.act === 'edit') openPeriodModal(p);
+  else makeLetters([p], b.dataset.act === 'share');
+});
+document.getElementById('pFrom').addEventListener('change', () => {
+  const f = pv('pFrom'); if (!f) return;
+  if (!pv('pTo') || pv('pTo') < f) document.getElementById('pTo').value = f;
+  if (pRefAuto) document.getElementById('pRef').value = parseISO(f).getFullYear();
+});
+document.getElementById('pRef').addEventListener('input', () => { pRefAuto = false; });
+document.getElementById('pCancelBtn').addEventListener('click', closePeriodModal);
+document.getElementById('pDelBtn').addEventListener('click', () => {
+  if (!editingPeriod) return;
+  if (editingPeriod.mark) markPeriodDays(editingPeriod, false);
+  removePeriodRec(editingPeriod);
+  closePeriodModal(); refreshAll();
+});
+document.getElementById('pSaveBtn').addEventListener('click', () => {
+  const msg = document.getElementById('pMsg'), from = pv('pFrom'), to = pv('pTo');
+  if (!from || !to) { msg.textContent = 'Indica le date di inizio e di fine.'; return; }
+  if (to < from) { msg.textContent = 'La data di fine è prima di quella di inizio.'; return; }
+  if ((parseISO(to) - parseISO(from)) / 86400000 > 120) { msg.textContent = 'Periodo troppo lungo (massimo 120 giorni).'; return; }
+  const compRaw = pv('pComp').trim().replace(',', '.');
+  const p = {
+    id: editingPeriod ? editingPeriod.id : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    kind: pv('pKind'), from, to,
+    ref: Number(pv('pRef')) || parseISO(from).getFullYear(),
+    dest: pv('pDest').trim().slice(0, 80), label: pv('pLabel').trim().slice(0, 60),
+    letterDate: pv('pLetterDate') || todayISO(),
+    comp: compRaw === '' || !isFinite(Number(compRaw)) ? null : Number(compRaw),
+    mark: document.getElementById('pMark').checked
+  };
+  if (editingPeriod) { if (editingPeriod.mark) markPeriodDays(editingPeriod, false); removePeriodRec(editingPeriod); }
+  addPeriodRec(p);
+  if (p.mark) markPeriodDays(p, true);
+  closePeriodModal(); refreshAll();
+});
+
+// Impostazioni: comando, ufficio, luogo, richiedente, gruppo firma, stemma
+function fillLetterForm() {
+  const L = SETTINGS.letter || {};
+  document.getElementById('setLtH1').value = L.h1 || '';
+  document.getElementById('setLtOffice').value = L.office || '';
+  document.getElementById('setLtPlace').value = L.place || '';
+  document.getElementById('setLtWho').value = L.who || '';
+  document.getElementById('setLtRole').value = L.signRole || '';
+  document.getElementById('setLtName').value = L.signName || '';
+  document.getElementById('setLtEmblemInfo').textContent = (L.emblem && L.emblem.d) ? 'Stemma caricato.' : 'Nessuno stemma caricato.';
+}
+document.getElementById('setLtEmblemFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const info = document.getElementById('setLtEmblemInfo');
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const sc = Math.min(1, 320 / img.height), w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
+        const d = cv.toDataURL('image/jpeg', 0.9);
+        SETTINGS.letter = Object.assign({}, SETTINGS.letter || {}, { emblem: { d, w, h } });
+        saveSettings(); info.textContent = 'Stemma caricato.';
+      } catch (err) { info.textContent = 'Immagine non utilizzabile.'; }
+    };
+    img.onerror = () => { info.textContent = 'Immagine non utilizzabile.'; };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+});
+document.getElementById('setLtEmblemDel').addEventListener('click', () => {
+  SETTINGS.letter = Object.assign({}, SETTINGS.letter || {}, { emblem: null });
+  saveSettings(); document.getElementById('setLtEmblemInfo').textContent = 'Nessuno stemma caricato.';
+});
 
 fillSettingsForm();
 fillSyncForm();

@@ -669,7 +669,7 @@
     </div>
 
     <div class="extra-box" id="extraBox">
-      <div class="extra-title">Rientri nella giornata (tutte le ore sono straordinario)</div>
+      <div class="extra-title" id="extraTitle">Rientri nella giornata (tutte le ore sono straordinario)</div>
       <div id="extraRows"></div>
       <button type="button" class="btn-add-extra" id="addExtraBtn">+ Aggiungi un altro rientro</button>
     </div>
@@ -1031,7 +1031,7 @@ function computeDayMetrics(dateObj, customCfg = null) {
 
   // Rientri: tutte le ore sono straordinario, classificate per fascia oraria
   // (i minuti già compresi nel turno principale o in un altro rientro non si contano due volte)
-  let extraWorked = 0;
+  let extraWorked = 0, extraIso = 0, extraEcc = 0;
   if (!isLeave && !isRecup && Array.isArray(cfg.extra)) {
     cfg.extra.forEach(iv => {
       const s2 = timeToMin(iv && iv.start);
@@ -1042,6 +1042,7 @@ function computeDayMetrics(dateObj, customCfg = null) {
         if (covered.has(m)) continue;
         covered.add(m);
         extraWorked++;
+        if (iv && iv.tag === 'iso') extraIso++; else if (iv && iv.tag === 'ecc') extraEcc++;
         classify(m);
       }
     });
@@ -1101,7 +1102,7 @@ function computeDayMetrics(dateObj, customCfg = null) {
     cfg,
     dayType,
     deficitMin,
-    extraWorked,
+    extraWorked, extraIso, extraEcc,
     leaveCounted: isLeave && ordMin > 0,
     recupCounted: isRecup && ordMin > 0,
     nextIsFlex,
@@ -1225,7 +1226,7 @@ function renderDaysListView() {
       : 'Riposo / Nessun turno ordinario';
 
     const extraText = (m.extraWorked > 0 && Array.isArray(m.cfg.extra))
-      ? ' • Rientri: ' + m.cfg.extra.filter(iv => iv.start && iv.end).map(iv => iv.start + '-' + iv.end).join(', ')
+      ? ' • ' + (m.dayType === 'isolato' ? 'Straord.: ' : 'Rientri: ') + m.cfg.extra.filter(iv => iv.start && iv.end).map(iv => iv.start + '-' + iv.end + (m.dayType === 'isolato' ? (iv.tag === 'ecc' ? ' (oltre)' : ' (in servizio)') : '')).join(', ')
       : '';
     let rightHtml = '';
     if (m.strTot > 0) {
@@ -1516,22 +1517,31 @@ function renderSummaryAndAnnual() {
 // MODAL LOGIC
 const MAX_EXTRA = 4;
 function readExtraRows(raw) {
-  const rows = Array.from(document.querySelectorAll('#extraRows .extra-row')).map(r => ({
-    start: r.querySelector('.extraStart').value,
-    end: r.querySelector('.extraEnd').value
-  }));
+  const iso = document.getElementById('inType').value === 'isolato';
+  const rows = Array.from(document.querySelectorAll('#extraRows .extra-row')).map(r => {
+    const o = { start: r.querySelector('.extraStart').value, end: r.querySelector('.extraEnd').value };
+    if (iso) { const t = r.querySelector('.extraTag'); o.tag = t ? t.value : 'iso'; }
+    return o;
+  });
   return raw ? rows : rows.filter(iv => iv.start && iv.end);
 }
 function renderExtraRows(list) {
   const box = document.getElementById('extraRows');
   box.innerHTML = '';
-  const rows = (list && list.length) ? list.slice(0, MAX_EXTRA) : [{ start: '', end: '' }];
+  const isoMode = document.getElementById('inType').value === 'isolato';
+  document.getElementById('extraTitle').textContent = isoMode
+    ? 'Straordinario nel servizio isolato (tutte le ore sono straordinario)'
+    : 'Rientri nella giornata (tutte le ore sono straordinario)';
+  document.getElementById('addExtraBtn').textContent = isoMode ? '+ Aggiungi un altro orario' : '+ Aggiungi un altro rientro';
+  const rows = (list && list.length) ? list.slice(0, MAX_EXTRA) : [{ start: '', end: '', tag: isoMode ? 'iso' : undefined }];
   rows.forEach((iv, i) => {
     const row = document.createElement('div');
     row.className = 'extra-row';
     row.innerHTML = `<div class="form-group"><label>Ingresso ${i + 1}</label><input type="time" class="extraStart"></div>` +
       `<div class="form-group"><label>Uscita ${i + 1}</label><input type="time" class="extraEnd"></div>` +
-      `<button type="button" class="btn-del-extra" aria-label="Elimina rientro">&times;</button>`;
+      `<button type="button" class="btn-del-extra" aria-label="Elimina rientro">&times;</button>` +
+      (isoMode ? `<div class="form-group" style="grid-column:1/-1"><label>Quando</label><select class="extraTag plain-select"><option value="iso">Durante il servizio isolato</option><option value="ecc">Oltre il servizio isolato</option></select></div>` : '');
+    if (isoMode) row.querySelector('.extraTag').value = iv.tag === 'ecc' ? 'ecc' : 'iso';
     row.querySelector('.extraStart').value = iv.start || '';
     row.querySelector('.extraEnd').value = iv.end || '';
     row.querySelector('.btn-del-extra').addEventListener('click', () => {
@@ -1544,6 +1554,7 @@ function renderExtraRows(list) {
       inp.addEventListener('input', updateLivePreview);
       inp.addEventListener('change', updateLivePreview);
     });
+    if (isoMode) row.querySelector('.extraTag').addEventListener('change', updateLivePreview);
     box.appendChild(row);
   });
   document.getElementById('addExtraBtn').style.display = rows.length >= MAX_EXTRA ? 'none' : '';
@@ -1551,7 +1562,7 @@ function renderExtraRows(list) {
 document.getElementById('addExtraBtn').addEventListener('click', () => {
   const cur = readExtraRows(true);
   if (cur.length >= MAX_EXTRA) return;
-  cur.push({ start: '', end: '' });
+  cur.push({ start: '', end: '', tag: document.getElementById('inType').value === 'isolato' ? 'iso' : undefined });
   renderExtraRows(cur);
 });
 
@@ -1623,7 +1634,8 @@ function updateLivePreview() {
     : '';
   document.getElementById('livePreview').innerHTML = `
     ${typeNote}
-    ${metrics.extraWorked > 0 ? `<div><span>Rientri (tutto straordinario):</span> <b style="color:var(--primary)">${minToHHMM(metrics.extraWorked)}</b></div>` : ''}
+    ${(metrics.extraIso > 0 || metrics.extraEcc > 0) ? `<div><span>Straord. durante servizio isolato:</span> <b style="color:var(--primary)">${minToHHMM(metrics.extraIso)}</b></div><div><span>Oltre il servizio isolato:</span> <b style="color:var(--primary)">${minToHHMM(metrics.extraEcc)}</b></div>` : ''}
+    ${(metrics.extraWorked > 0 && metrics.extraIso === 0 && metrics.extraEcc === 0) ? `<div><span>Rientri (tutto straordinario):</span> <b style="color:var(--primary)">${minToHHMM(metrics.extraWorked)}</b></div>` : ''}
     <div><span>Scalate dal recupero:</span> <b style="color:var(--accent)">${metrics.deficitMin > 0 ? '-' + minToHHMM(metrics.deficitMin) : '00:00'}</b></div>
     <div><span>Ore Lavorate / Ordinarie:</span> <b>${minToHHMM(metrics.workedMin)} / ${minToHHMM(metrics.ordMin)}</b></div>
     <div><span>Straordinario Giorno:</span> <b style="color:var(--primary)">${minToHHMM(metrics.strTot)} (Lordo ${fmtEuro(lordoStr)} | Netto ${fmtEuro(calcNetto(lordoStr))})</b></div>
@@ -1665,6 +1677,11 @@ document.querySelectorAll('.preset-btn').forEach(btn => {
   });
 });
 
+document.getElementById('inType').addEventListener('change', () => {
+  const cur = readExtraRows(true);
+  const iso = document.getElementById('inType').value === 'isolato';
+  renderExtraRows(cur.map(iv => ({ start: iv.start, end: iv.end, tag: iso ? (iv.tag || 'iso') : undefined })));
+});
 ['inStart', 'inEnd', 'inBreak', 'chkFlex', 'chkRep', 'chkHol', 'inType', 'inLeaveKind'].forEach(id => {
   document.getElementById(id).addEventListener('change', updateLivePreview);
   document.getElementById(id).addEventListener('input', updateLivePreview);

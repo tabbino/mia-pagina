@@ -534,8 +534,10 @@
       <div class="form-group"><label>Grado e nominativo di chi chiede la licenza</label><input type="text" id="setLtWho" maxlength="80" placeholder="es. Serg. Magg. A. Mario ROSSI" autocomplete="off"></div>
       <div class="form-group"><label>Gruppo firma: incarico</label><input type="text" id="setLtRole" maxlength="120" placeholder="es. IL SOTTOCAPO DI SM OPERATIVO" autocomplete="off"></div>
       <div class="form-group"><label>Gruppo firma: nominativo</label><input type="text" id="setLtName" maxlength="120" placeholder="es. Col. f. (b.) s.SM Nome COGNOME" autocomplete="off"></div>
-      <div class="form-group"><label>Stemma in alto (immagine, facoltativo)</label><input type="file" id="setLtEmblemFile" accept="image/*"></div>
-      <div class="hint" id="setLtEmblemInfo" style="margin:0 0 6px"></div>
+      <div class="form-group"><label>Stemma in alto (immagine, facoltativo)</label>
+        <input type="file" id="setLtEmblemFile" accept="image/*" style="display:none">
+        <button type="button" class="mini-btn" id="setLtEmblemPick" style="width:100%;flex:none">Scegli immagine dello stemma</button></div>
+      <div id="setLtEmblemInfo" style="display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:13px;font-weight:600"></div>
       <button type="button" class="mini-btn" id="setLtEmblemDel" style="width:100%;flex:none">Rimuovi stemma</button>
       <p class="hint">Si usano nel PDF creato dalla scheda "Licenze". Dopo le modifiche premi "Salva impostazioni".</p>
     </div>
@@ -2748,12 +2750,19 @@ function fillLetterForm() {
   document.getElementById('setLtWho').value = L.who || '';
   document.getElementById('setLtRole').value = L.signRole || '';
   document.getElementById('setLtName').value = L.signName || '';
-  document.getElementById('setLtEmblemInfo').textContent = (L.emblem && L.emblem.d) ? 'Stemma caricato.' : 'Nessuno stemma caricato.';
+  showEmblemInfo();
 }
+function showEmblemInfo(err) {
+  const el = document.getElementById('setLtEmblemInfo'), em = SETTINGS.letter && SETTINGS.letter.emblem;
+  if (err) { el.innerHTML = '<span style="color:#b91c1c">' + err + '</span>'; return; }
+  el.innerHTML = (em && em.d)
+    ? '<img src="' + em.d + '" alt="Stemma" style="height:48px;width:auto;border:1px solid var(--border);border-radius:6px;background:#fff"><span style="color:var(--success)">&#10003; Stemma caricato e salvato</span>'
+    : '<span style="color:var(--muted);font-weight:400">Nessuno stemma caricato</span>';
+}
+document.getElementById('setLtEmblemPick').addEventListener('click', () => document.getElementById('setLtEmblemFile').click());
 document.getElementById('setLtEmblemFile').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0]; e.target.value = '';
   if (!f) return;
-  const info = document.getElementById('setLtEmblemInfo');
   const rd = new FileReader();
   rd.onload = () => {
     const img = new Image();
@@ -2764,17 +2773,17 @@ document.getElementById('setLtEmblemFile').addEventListener('change', e => {
         const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
         const d = cv.toDataURL('image/jpeg', 0.9);
         SETTINGS.letter = Object.assign({}, SETTINGS.letter || {}, { emblem: { d, w, h } });
-        saveSettings(); info.textContent = 'Stemma caricato.';
-      } catch (err) { info.textContent = 'Immagine non utilizzabile.'; }
+        saveSettings(); showEmblemInfo();
+      } catch (err) { showEmblemInfo('Immagine non utilizzabile.'); }
     };
-    img.onerror = () => { info.textContent = 'Immagine non utilizzabile.'; };
+    img.onerror = () => showEmblemInfo('Immagine non utilizzabile.');
     img.src = rd.result;
   };
   rd.readAsDataURL(f);
 });
 document.getElementById('setLtEmblemDel').addEventListener('click', () => {
   SETTINGS.letter = Object.assign({}, SETTINGS.letter || {}, { emblem: null });
-  saveSettings(); document.getElementById('setLtEmblemInfo').textContent = 'Nessuno stemma caricato.';
+  saveSettings(); showEmblemInfo();
 });
 
 fillSettingsForm();

@@ -355,6 +355,7 @@
         </div>
         <input type="text" id="paidStrInput" placeholder="00:00" value="00:00">
       </div>
+      <div id="paidWarn" style="display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-size:13px;font-weight:600"></div>
     </div>
 
     <!-- VOCE 2: REPERIBILITÀ (TUTTA IN AUTOMATICO A PAGAMENTO) -->
@@ -1422,6 +1423,7 @@ function renderMonthReport(s) {
       ${s.debtIn > 0 ? `<div class="rep-line"><span>Debito dal mese precedente (incluso sopra)</span><b>${minToHHMM(s.debtIn)}</b></div>` : ''}
       <div class="rep-line"><span>Totale disponibili</span><b>${minToHHMM(s.strDisp)}</b></div>
       <div class="rep-line"><span>Ore pagate (inserite)</span><b>${s.paidStrRaw}</b></div>
+      ${s.paidCapped ? `<div class="rep-line"><span style="color:#9a3412">Ore pagate considerate (disponibili inferiori)</span><b style="color:#9a3412">${minToHHMM(s.paidStrMin)}</b></div>` : ''}
       <div class="rep-line hl"><span>Ore di recupero residue</span><b>${minToHHMM(s.strResiduo)}</b></div>
       ${s.debtOut > 0 ? `<div class="rep-line hl"><span>Ore a debito (portate al mese dopo)</span><b style="color:#b91c1c">-${minToHHMM(s.debtOut)}</b></div>` : ''}
       <div class="rep-line"><span>Da percepire sulle ore pagate (lordo / netto)</span><b>${fmtEuro(s.lordoStr)} / ${fmtEuro(s.nettoStr)}</b></div>
@@ -1454,6 +1456,9 @@ function renderSummaryAndAnnual() {
   document.getElementById('sumStrLordo').textContent = fmtEuro(s.lordoStr);
   document.getElementById('sumStrNetto').textContent = fmtEuro(s.nettoStr);
   document.getElementById('paidStrInput').value = s.paidStrRaw;
+  const pw = document.getElementById('paidWarn');
+  if (s.paidCapped) { pw.style.display = ''; pw.textContent = 'Hai inserito ' + s.paidStrRaw + ' ore pagate, ma le ore disponibili sono ' + minToHHMM(s.strDisp) + ' (maturate + riporto − ore scalate dai recuperi). Il compenso è calcolato solo su ' + minToHHMM(s.paidStrMin) + '.'; }
+  else pw.style.display = 'none';
   document.getElementById('sumStrRes').textContent = minToHHMM(s.strResiduo);
 
   document.getElementById('sumRepTot').textContent = `${s.repCount} turni (${minToHHMM(s.repTot)})`;
@@ -2060,7 +2065,7 @@ function buildMonthReport(year, m) {
 
 STRAORDINARI
 Maturati: ${minToHHMM(s.strTot)} - Scalati (ore in meno/recuperi): ${minToHHMM(s.scaledMin)}${s.debtOut > 0 ? ' - A debito: ' + minToHHMM(s.debtOut) : ''}
-Pagati ${s.paidStrRaw}, residuo recupero ${minToHHMM(s.strResiduo)}
+Pagati ${s.paidStrRaw}${s.paidCapped ? ' (considerati ' + minToHHMM(s.paidStrMin) + ': disponibili inferiori)' : ''}, residuo recupero ${minToHHMM(s.strResiduo)}
 Compenso sulle ore pagate - Lordo: ${fmtEuro(s.lordoStr)} - Netto: ${fmtEuro(s.nettoStr)}
 
 LICENZE E RECUPERI
